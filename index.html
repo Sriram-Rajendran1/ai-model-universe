@@ -1,0 +1,2974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Model Universe — Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0b0c10;
+    --bg2: #13151a;
+    --bg3: #1b1e26;
+    --bg4: #232733;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.16);
+    --text: #eef0f5;
+    --muted: #8d92a3;
+    --muted2: #5c6175;
+
+    --chat: #7c6ff7;
+    --chat-glow: rgba(124,111,247,0.3);
+    --image: #f75fd1;
+    --image-glow: rgba(247,95,209,0.3);
+    --video: #ff8a4c;
+    --video-glow: rgba(255,138,76,0.3);
+    --voice: #2dd4bf;
+    --voice-glow: rgba(45,212,191,0.3);
+    --code: #4ade80;
+    --code-glow: rgba(74,222,128,0.3);
+    --embed: #60a5fa;
+    --embed-glow: rgba(96,165,250,0.3);
+    --reason: #fbbf24;
+    --reason-glow: rgba(251,191,36,0.3);
+    --agent: #f87171;
+    --agent-glow: rgba(248,113,113,0.3);
+
+    --green: #4ade80; --green-d: #14532d;
+    --amber: #fbbf24; --amber-d: #78350f;
+    --red: #f87171; --red-d: #7f1d1d;
+    --teal: #2dd4bf;
+    --blue: #60a5fa;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* TOP NAV TABS */
+  .topnav {
+    position: sticky; top:0; z-index: 100;
+    background: rgba(11,12,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 1200px; margin:0 auto;
+    display:flex; align-items:center; gap:4px;
+    padding: 10px 16px; overflow-x:auto;
+  }
+  .brand {
+    font-size:14px; font-weight:700; margin-right:12px; white-space:nowrap;
+    background: linear-gradient(135deg,#fff,#a8a0ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .nav-tab {
+    flex-shrink:0; display:flex; align-items:center; gap:6px;
+    padding:7px 14px; border-radius:99px; font-size:12px; font-weight:600;
+    color: var(--muted); cursor:pointer; border:1px solid transparent;
+    transition: all 0.2s; white-space:nowrap;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--bg3); }
+  .nav-tab.active { color:#fff; }
+  .nav-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+
+  .page { display:none; }
+  .page.active { display:block; animation: fadeIn 0.4s ease both; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .wrap { max-width: 1200px; margin:0 auto; padding: 0 16px 60px; }
+
+  /* HERO */
+  .hero { text-align:center; padding: 56px 16px 40px; }
+  .hero-badge {
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.1em;
+    text-transform:uppercase; padding:5px 14px; border-radius:99px;
+    margin-bottom:18px; border:1px solid;
+  }
+  .hero h1 {
+    font-size: clamp(28px,5vw,48px); font-weight:800; line-height:1.1;
+    letter-spacing:-0.02em; margin-bottom:12px;
+  }
+  .hero p { font-size:15px; color:var(--muted); max-width:560px; margin:0 auto; line-height:1.6; }
+
+  /* ZONE */
+  .zone { margin-bottom: 28px; }
+  .zone-head {
+    display:flex; align-items:center; gap:10px; margin-bottom:14px;
+    padding-bottom:10px; border-bottom:1px solid var(--border);
+  }
+  .zone-num {
+    width:26px; height:26px; border-radius:8px; display:flex; align-items:center;
+    justify-content:center; font-size:12px; font-weight:700; flex-shrink:0;
+  }
+  .zone-title { font-size:15px; font-weight:700; }
+  .zone-sub { font-size:12px; color:var(--muted); margin-left:auto; text-align:right; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+  .grid4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; }
+
+  .card {
+    background: var(--bg2); border:1px solid var(--border);
+    border-radius:14px; padding:18px;
+  }
+  .card-lbl {
+    font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em;
+    color: var(--muted2); margin-bottom:10px;
+  }
+
+  /* PROMPT STUDIO */
+  .prompt-area {
+    width:100%; min-height:90px; resize:vertical;
+    background: var(--bg); border:1px solid var(--border2); border-radius:10px;
+    padding:12px; color:var(--text); font-family:'Inter',sans-serif; font-size:14px;
+    line-height:1.6; outline:none; transition:border-color 0.2s;
+  }
+  .prompt-area:focus { border-color: var(--accent); }
+
+  .token-chips { display:flex; flex-wrap:wrap; gap:4px; margin:10px 0; min-height:24px; }
+  .chip { font-size:11px; padding:2px 7px; border-radius:5px; font-family:'JetBrains Mono',monospace;
+    font-weight:600; animation: pop 0.15s ease both; }
+  @keyframes pop { from{transform:scale(0.6);opacity:0} to{transform:scale(1);opacity:1} }
+  .chip-word { background:rgba(124,111,247,0.18); color:#b3acfa; }
+  .chip-space { background:rgba(251,191,36,0.15); color:#fbbf24; }
+  .chip-punct { background:rgba(248,113,113,0.15); color:#f87171; }
+
+  .model-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:14px; }
+  .model-card {
+    border:1px solid var(--border2); border-radius:10px; padding:8px 6px; text-align:center;
+    cursor:pointer; transition:all 0.2s; background:var(--bg);
+  }
+  .model-card:hover { border-color: var(--accent); }
+  .model-card.sel { border-color: var(--accent); background: var(--accent-bg); box-shadow:0 0 0 1px var(--accent); }
+  .model-name { font-size:11px; font-weight:700; }
+  .model-price { font-size:9px; color:var(--muted); margin-top:2px; }
+
+  .slider-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .slider-lbl { font-size:12px; color:var(--muted); width:100px; flex-shrink:0; }
+  input[type=range] { flex:1; accent-color: var(--accent); cursor:pointer; height:4px; }
+  .slider-val { font-size:12px; font-weight:700; min-width:60px; text-align:right; }
+
+  /* METRICS ZONE B */
+  .metric-card { text-align:center; padding:16px 10px; }
+  .metric-num { font-size:26px; font-weight:800; font-family:'JetBrains Mono',monospace; }
+  .metric-lbl { font-size:11px; color:var(--muted); margin-top:4px; }
+  .metric-note { font-size:10px; color:var(--muted2); margin-top:2px; }
+
+  /* PIPELINE Zone C */
+  .pipeline-track {
+    display:flex; align-items:center; gap:0; overflow-x:auto; padding:14px 0;
+  }
+  .pipe-box {
+    flex-shrink:0; border-radius:10px; padding:10px 14px; text-align:center; min-width:110px;
+    border:1px solid var(--border2);
+  }
+  .pipe-box-title { font-size:12px; font-weight:700; }
+  .pipe-box-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+  .pipe-connector {
+    flex:1; min-width:50px; height:36px; position:relative; display:flex; align-items:center;
+    overflow:hidden;
+  }
+  .pipe-line { position:absolute; left:0; right:0; top:50%; height:2px; transform:translateY(-50%); border-radius:1px; }
+  .flying-token {
+    position:absolute; top:50%; width:14px; height:9px; border-radius:2px; transform:translateY(-50%);
+    opacity:0;
+  }
+  @keyframes fly { 0%{left:-5%;opacity:0} 8%{opacity:1} 92%{opacity:1} 100%{left:105%;opacity:0} }
+
+  .speed-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+  .speed-lbl { font-size:11px; color:var(--muted); width:90px; flex-shrink:0; }
+  .speed-track { flex:1; height:8px; background:var(--bg); border-radius:4px; overflow:hidden; }
+  .speed-fill { height:100%; border-radius:4px; transition: width 0.6s ease; }
+  .speed-val { font-size:11px; min-width:50px; text-align:right; }
+
+  /* CONTEXT TANK Zone D */
+  .tank-wrap { display:flex; gap:16px; align-items:flex-start; }
+  .tank {
+    width:78px; height:180px; border:2px solid var(--border2); border-radius:8px;
+    overflow:hidden; position:relative; background: var(--bg); flex-shrink:0;
+  }
+  .tank-free-label {
+    position:absolute; top:6px; left:0; right:0; text-align:center; font-size:9px; color:var(--muted2);
+  }
+  .tank-blocks { position:absolute; bottom:0; left:0; right:0; display:flex; flex-direction:column-reverse; }
+  .tank-block {
+    width:100%; display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:700;
+    border-top:1px solid rgba(0,0,0,0.15); transition: height 0.4s ease; overflow:hidden;
+  }
+  .tank-pct { text-align:center; font-size:12px; font-weight:700; margin-top:8px; }
+  .tank-sub { text-align:center; font-size:10px; color:var(--muted); }
+
+  .fill-legend { display:flex; flex-direction:column; gap:8px; }
+  .fill-state { display:flex; align-items:center; gap:8px; font-size:11px; }
+  .fill-swatch { width:14px; height:14px; border-radius:3px; flex-shrink:0; }
+
+  .overflow-banner {
+    margin-top:10px; border:1.5px dashed var(--red); border-radius:8px; padding:8px 10px;
+    text-align:center; font-size:11px; color:var(--red); font-weight:700; display:none;
+  }
+  .overflow-banner.show { display:block; animation: shake 0.4s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+  .btn {
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    padding:8px 14px; border-radius:8px; border:1px solid var(--border2); background:var(--bg);
+    color:var(--text); cursor:pointer; transition:all 0.2s;
+  }
+  .btn:hover { background: var(--bg3); border-color: var(--accent); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color:#0b0c10; }
+  .btn-primary:hover { opacity:0.85; }
+  .btn-danger { color: var(--red); border-color: rgba(248,113,113,0.4); }
+  .btn-danger:hover { background: rgba(248,113,113,0.1); }
+  .btn-sm { padding:5px 10px; font-size:11px; }
+
+  /* U-CURVE */
+  .ucurve { display:flex; gap:3px; height:60px; align-items:flex-end; margin:10px 0; }
+  .ucurve-bar { flex:1; border-radius:3px 3px 0 0; min-height:4px; transition: height 0.5s ease; }
+  .ucurve-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--muted2); }
+
+  .anno {
+    font-size:11px; padding:8px 10px; border-radius:8px; border-left:3px solid;
+    margin-top:10px; line-height:1.6; color:var(--muted);
+  }
+
+  /* COST GAUGE Zone E */
+  .gauge-box { display:flex; flex-direction:column; align-items:center; }
+  .gauge-svg-wrap { width:140px; }
+  .odometer {
+    font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--amber);
+    margin-top:6px; transition: all 0.3s;
+  }
+  .odometer-lbl { font-size:11px; color:var(--muted); }
+
+  .bar-r { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .bar-lbl { font-size:11px; color:var(--muted); width:110px; flex-shrink:0; }
+  .bar-o { flex:1; height:14px; background:var(--bg); border-radius:7px; overflow:hidden; }
+  .bar-i { height:100%; border-radius:7px; transition: width 0.6s cubic-bezier(.34,1.56,.64,1); display:flex; align-items:center; padding-left:6px; font-size:9px; font-weight:700; }
+  .bar-v { font-size:11px; min-width:60px; text-align:right; font-family:'JetBrains Mono',monospace; }
+
+  /* HALLUCINATION Zone F */
+  .risk-ring-wrap { display:flex; align-items:center; gap:14px; }
+  .risk-ring {
+    width:74px; height:74px; border-radius:50%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; border:4px solid; flex-shrink:0; transition: all 0.4s;
+  }
+  .risk-pct { font-size:18px; font-weight:800; }
+  .risk-lbl { font-size:9px; text-transform:uppercase; letter-spacing:0.05em; }
+
+  .chat-msg { border-radius:10px; padding:8px 12px; font-size:12px; line-height:1.5; margin-bottom:6px; max-width:90%; }
+  .msg-u { background: rgba(96,165,250,0.15); color:#bcd9fb; margin-left:auto; }
+  .msg-a { background: var(--bg); color:var(--muted); border:1px solid var(--border); }
+  .halluc { color:#fca5a5; text-decoration: underline wavy #f87171; cursor:help; }
+  .typing-dots { display:flex; gap:4px; padding:8px 12px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--muted2); animation: bounce 1.2s infinite; }
+  .dot:nth-child(2){animation-delay:0.15s} .dot:nth-child(3){animation-delay:0.3s}
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0);opacity:0.4} 30%{transform:translateY(-4px);opacity:1} }
+
+  /* OPTIMIZATION Zone G */
+  .checklist-item { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:12px; border-bottom:1px solid var(--border); color:var(--muted); }
+  .checklist-item:last-child { border-bottom:none; }
+  .ck-icon { width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0; font-weight:700; }
+  .ck-ok { background: rgba(74,222,128,0.15); color:var(--green); }
+  .ck-no { background: rgba(248,113,113,0.15); color:var(--red); }
+
+  .tip-row { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12px; }
+  .tip-row:last-child { border-bottom:none; }
+  .tip-icon { font-size:13px; flex-shrink:0; }
+  .tip-text { flex:1; color:var(--muted); line-height:1.5; }
+  .tip-save { font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px; flex-shrink:0; white-space:nowrap; }
+
+  .savings-box { text-align:center; padding:14px; background: rgba(74,222,128,0.08); border-radius:10px; margin-top:10px; }
+  .savings-num { font-size:24px; font-weight:800; color:var(--green); font-family:'JetBrains Mono',monospace; }
+  .savings-lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .warning-strip {
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    background: rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25);
+    border-radius:12px; padding:12px 16px; margin-bottom:20px; font-size:12px; color:#fca5a5;
+  }
+
+  .decision-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .decision-card { flex:1; min-width:110px; text-align:center; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.2s; }
+  .decision-card:hover { border-color: var(--accent); }
+  .decision-task { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .decision-model { font-size:12px; font-weight:700; }
+
+  .footer { text-align:center; padding:36px 16px; color:var(--muted2); font-size:12px; border-top:1px solid var(--border); margin-top:40px; }
+
+  .anim-tag { font-size:10px; color:var(--muted2); font-style:italic; margin-top:4px; }
+
+  @media(max-width:760px){
+    .grid2,.grid3 { grid-template-columns:1fr; }
+    .model-grid { grid-template-columns:repeat(3,1fr); }
+    .tank-wrap { flex-direction:column; align-items:center; }
+  }
+
+  /* ============ SHARED NEW-MODULE STYLES ============ */
+  .mode-switch { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .mode-btn {
+    flex:1; min-width:90px; text-align:center; padding:9px 10px; border-radius:9px;
+    border:1px solid var(--border2); background:var(--bg); cursor:pointer;
+    font-size:12px; font-weight:700; color:var(--muted); transition:all 0.2s;
+  }
+  .mode-btn:hover { color:var(--text); }
+  .mode-btn.sel { color:#fff; box-shadow:0 0 0 1px var(--accent); border-color:var(--accent); background:var(--accent-bg); }
+
+  /* PATCH GRID (image/video tokenization) */
+  .patch-grid-wrap { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .patch-canvas {
+    position:relative; border-radius:10px; overflow:hidden; flex-shrink:0;
+    background: linear-gradient(135deg,#2a1f3d,#3d1f33,#1f2a3d); border:1px solid var(--border2);
+  }
+  .patch-grid { position:absolute; inset:0; display:grid; }
+  .patch-cell {
+    border:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center;
+    font-size:6px; color:rgba(255,255,255,0.25); transition: background 0.3s, opacity 0.3s;
+    opacity:0;
+  }
+  .patch-cell.lit { opacity:1; background: rgba(247,95,209,0.18); }
+
+  /* DIFFUSION / DENOISE STRIP */
+  .denoise-strip { display:flex; gap:6px; overflow-x:auto; padding:6px 0; }
+  .denoise-frame {
+    flex-shrink:0; width:64px; height:64px; border-radius:8px; border:1px solid var(--border2);
+    position:relative; overflow:hidden; background:#15161c;
+  }
+  .denoise-frame canvas, .denoise-frame .noise-layer { position:absolute; inset:0; }
+  .denoise-lbl { position:absolute; bottom:2px; left:0; right:0; text-align:center; font-size:8px; color:rgba(255,255,255,0.7); background:rgba(0,0,0,0.4); }
+
+  /* WAVEFORM */
+  .waveform { display:flex; align-items:center; gap:2px; height:60px; padding:0 4px; }
+  .wave-bar { flex:1; border-radius:2px; min-height:3px; transition: height 0.15s ease; }
+
+  /* VECTOR / EMBEDDING SPACE */
+  .vec-space {
+    position:relative; width:100%; height:220px; border-radius:10px; border:1px solid var(--border2);
+    background: radial-gradient(circle at 50% 50%, rgba(96,165,250,0.06), transparent 70%); overflow:hidden;
+  }
+  .vec-dot {
+    position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,-50%);
+    transition: all 0.6s cubic-bezier(.34,1.56,.64,1); box-shadow:0 0 8px currentColor;
+  }
+  .vec-dot-lbl { position:absolute; font-size:9px; white-space:nowrap; transform:translate(-50%,10px); color:var(--muted); }
+  .vec-line { position:absolute; height:1px; background:rgba(96,165,250,0.3); transform-origin:0 0; }
+
+  /* TOOL LOOP (agent) */
+  .loop-track { display:flex; align-items:center; justify-content:center; gap:0; padding:20px 0; flex-wrap:wrap; }
+  .loop-node {
+    width:64px; height:64px; border-radius:50%; border:2px solid var(--border2); display:flex;
+    flex-direction:column; align-items:center; justify-content:center; font-size:9px; font-weight:700;
+    text-align:center; flex-shrink:0; background:var(--bg); transition:all 0.3s; position:relative;
+  }
+  .loop-node.active { border-color:var(--agent); box-shadow:0 0 18px var(--agent-glow); transform:scale(1.08); }
+  .loop-arrow { width:34px; text-align:center; color:var(--muted2); font-size:16px; flex-shrink:0; }
+  .loop-counter {
+    position:absolute; top:-8px; right:-8px; background:var(--agent); color:#1a0a0a; font-size:9px;
+    font-weight:800; border-radius:99px; padding:1px 6px; display:none;
+  }
+
+  /* SUBAGENT FAN */
+  .fan-wrap { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .fan-lead { width:70px; height:70px; border-radius:50%; border:2px solid var(--agent); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:rgba(248,113,113,0.1); }
+  .fan-sub-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .fan-sub { width:48px; height:48px; border-radius:50%; border:1.5px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:700; background:var(--bg); transition: all 0.3s; opacity:0.3; }
+  .fan-sub.live { opacity:1; border-color:#fbbf24; box-shadow:0 0 12px rgba(251,191,36,0.4); }
+
+  /* THINKING / REASONING SCRATCHPAD */
+  .scratchpad { background:#0d0e12; border:1px dashed var(--border2); border-radius:8px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); line-height:1.7; min-height:80px; white-space:pre-wrap; }
+  .think-tok { opacity:0; animation: fadeInTok 0.3s ease forwards; }
+  @keyframes fadeInTok { to { opacity:1; } }
+  .ttft-bar-wrap { display:flex; align-items:center; gap:10px; }
+  .ttft-track { flex:1; height:10px; background:var(--bg); border-radius:5px; overflow:hidden; position:relative; }
+  .ttft-fill { height:100%; border-radius:5px; transition: width linear; }
+
+  /* DECAY / COHERENCE METER */
+  .coherence-track { display:flex; gap:3px; height:50px; align-items:flex-end; }
+  .coherence-bar { flex:1; border-radius:3px 3px 0 0; min-height:4px; transition: height 0.4s ease, background 0.4s; }
+
+  /* CIRCUIT BREAKER TOGGLE */
+  .toggle-switch { position:relative; width:44px; height:24px; border-radius:99px; background:var(--bg4); border:1px solid var(--border2); cursor:pointer; flex-shrink:0; transition: background 0.2s; }
+  .toggle-switch.on { background: rgba(74,222,128,0.3); border-color:var(--green); }
+  .toggle-knob { position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition: left 0.2s; }
+  .toggle-switch.on .toggle-knob { left:24px; background:var(--green); }
+
+  .mini-stat-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12px; border-bottom:1px solid var(--border); }
+  .mini-stat-row:last-child { border-bottom:none; }
+  .mini-stat-lbl { color:var(--muted); }
+  .mini-stat-val { font-family:'JetBrains Mono',monospace; font-weight:700; }
+
+  .dim-fade { transition: opacity 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-inner" id="navbar">
+    <span class="brand">AI Model Universe</span>
+    <div class="nav-tab active" data-page="chat" style="--c:#7c6ff7" onclick="switchPage('chat',this)"><span class="nav-dot" style="background:#7c6ff7"></span>Chat</div>
+    <div class="nav-tab" data-page="image" onclick="switchPage('image',this)"><span class="nav-dot" style="background:#f75fd1"></span>Image</div>
+    <div class="nav-tab" data-page="video" onclick="switchPage('video',this)"><span class="nav-dot" style="background:#ff8a4c"></span>Video</div>
+    <div class="nav-tab" data-page="voice" onclick="switchPage('voice',this)"><span class="nav-dot" style="background:#2dd4bf"></span>Voice</div>
+    <div class="nav-tab" data-page="code" onclick="switchPage('code',this)"><span class="nav-dot" style="background:#4ade80"></span>Code</div>
+    <div class="nav-tab" data-page="embed" onclick="switchPage('embed',this)"><span class="nav-dot" style="background:#60a5fa"></span>Embedding</div>
+    <div class="nav-tab" data-page="reason" onclick="switchPage('reason',this)"><span class="nav-dot" style="background:#fbbf24"></span>Reasoning</div>
+    <div class="nav-tab" data-page="agent" onclick="switchPage('agent',this)"><span class="nav-dot" style="background:#f87171"></span>Agent</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAT MODEL PAGE -->
+<!-- ============================================================ -->
+<div class="page active" id="page-chat" style="--accent:#7c6ff7;--accent-bg:rgba(124,111,247,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#7c6ff7;color:#b3acfa;background:rgba(124,111,247,0.1)">Chat / Language Model Simulator</div>
+      <h1>See inside every conversation</h1>
+      <p>Type a prompt, pick a model, send a message — watch tokens, cost, context, and hallucination risk react together in real time.</p>
+    </div>
+
+    <!-- ZONE A: PROMPT STUDIO -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(124,111,247,0.15);color:#b3acfa">A</div>
+        <div class="zone-title">Prompt studio</div>
+        <div class="zone-sub">Master control — everything below reacts live</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Your prompt</div>
+          <textarea class="prompt-area" id="chatPrompt" placeholder="Try: You are a senior Python dev. Fix the KeyError on line 42 in routes.py...">You are a senior Python dev. Fix the KeyError on line 42 in routes.py without changing other functions.</textarea>
+          <div class="token-chips" id="chatChips"></div>
+          <div class="anim-tag">Each word/space/punctuation becomes a colored token chip live</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Model selector — cost recalculates instantly</div>
+          <div class="model-grid" id="chatModelGrid"></div>
+          <div class="slider-row">
+            <span class="slider-lbl">Output length</span>
+            <input type="range" id="chatOutSlider" min="50" max="4000" value="500" step="50" oninput="chatUpdate()">
+            <span class="slider-val" id="chatOutVal">500 tok</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-lbl">Temperature</span>
+            <input type="range" id="chatTempSlider" min="0" max="100" value="0" oninput="chatUpdate()">
+            <span class="slider-val" id="chatTempVal">0.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE B: LIVE METRICS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(251,191,36,0.15);color:#fbbf24">B</div>
+        <div class="zone-title">Live metrics</div>
+        <div class="zone-sub">Updates every keystroke</div>
+      </div>
+      <div class="grid4">
+        <div class="card metric-card"><div class="metric-num" id="mInTok" style="color:#b3acfa">0</div><div class="metric-lbl">Input tokens</div><div class="metric-note">1 token ≈ 0.75 words</div></div>
+        <div class="card metric-card"><div class="metric-num" id="mOutTok" style="color:#5dcaa5">500</div><div class="metric-lbl">Output tokens</div><div class="metric-note">costs more per token</div></div>
+        <div class="card metric-card"><div class="metric-num" id="mTurnCost" style="color:#fbbf24">$0</div><div class="metric-lbl">This turn cost</div><div class="metric-note" id="mTurnBreak">in + out</div></div>
+        <div class="card metric-card"><div class="metric-num" id="mSessCost" style="color:#f87171">$0</div><div class="metric-lbl">Session total</div><div class="metric-note" id="mSessTurns">0 turns</div></div>
+      </div>
+    </div>
+
+    <!-- ZONE C: TOKEN PIPELINE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(45,212,191,0.15);color:#2dd4bf">C</div>
+        <div class="zone-title">Token pipeline — cinematic</div>
+        <div class="zone-sub">Watch tokens travel from prompt to context window</div>
+      </div>
+      <div class="card">
+        <div class="pipeline-track" id="pipelineTrack">
+          <div class="pipe-box" style="background:rgba(124,111,247,0.1);border-color:rgba(124,111,247,0.4)">
+            <div class="pipe-box-title">📝 Prompt</div>
+            <div class="pipe-box-sub" id="pipeTokCount">38 tokens</div>
+          </div>
+          <div class="pipe-connector" id="pipeConn1"><div class="pipe-line" style="background:linear-gradient(to right,#7c6ff7,#2dd4bf)"></div></div>
+          <div class="pipe-box" style="background:rgba(45,212,191,0.1);border-color:rgba(45,212,191,0.4)">
+            <div class="pipe-box-title">🧩 Tokenizer</div>
+            <div class="pipe-box-sub">splits words</div>
+          </div>
+          <div class="pipe-connector" id="pipeConn2"><div class="pipe-line" style="background:linear-gradient(to right,#2dd4bf,#7c6ff7)"></div></div>
+          <div class="pipe-box" style="background:rgba(124,111,247,0.1);border-color:rgba(124,111,247,0.4)">
+            <div class="pipe-box-title">⚙ Model brain</div>
+            <div class="pipe-box-sub">predicts next token</div>
+          </div>
+          <div class="pipe-connector" id="pipeConn3"><div class="pipe-line" style="background:linear-gradient(to right,#7c6ff7,#f75fd1)"></div></div>
+          <div class="pipe-box" style="background:rgba(247,95,209,0.1);border-color:rgba(247,95,209,0.4)">
+            <div class="pipe-box-title">📦 Context window</div>
+            <div class="pipe-box-sub">stores everything</div>
+          </div>
+        </div>
+        <div class="anim-tag">Click "Send message" in Zone D to watch tokens fly through the pipeline at the selected model's speed</div>
+      </div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="card">
+          <div class="card-lbl">Pipeline speed by model (tokens/sec)</div>
+          <div id="speedBars"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Token cost per piece</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.9" id="tokCostInfo"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">How tokenization works</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            "Hello" = 1 token<br>
+            "darkness" = 2 tokens (dark+ness)<br>
+            Spaces and newlines each count<br>
+            Code and JSON burn tokens faster than prose<br>
+            Non-English text often costs 2-3× more tokens
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE D: CONTEXT TANK -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">D</div>
+        <div class="zone-title">Context window tank</div>
+        <div class="zone-sub">Blocks stack up · overflows · wipes clean on new session</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Context tank — click send to fill it</div>
+          <div class="tank-wrap">
+            <div>
+              <div class="tank" id="tankEl">
+                <div class="tank-free-label">FREE</div>
+                <div class="tank-blocks" id="tankBlocks"></div>
+              </div>
+              <div class="tank-pct" id="tankPct">0%</div>
+              <div class="tank-sub" id="tankSub">200,000 tok limit</div>
+            </div>
+            <div style="flex:1">
+              <div class="fill-legend">
+                <div class="fill-state"><div class="fill-swatch" style="background:#4ade80"></div>Healthy &lt;60%</div>
+                <div class="fill-state"><div class="fill-swatch" style="background:#fbbf24"></div>Warning 60–80%</div>
+                <div class="fill-state"><div class="fill-swatch" style="background:#f87171"></div>Critical 80%+</div>
+              </div>
+              <div class="overflow-banner" id="overflowBanner">⚠ OVERFLOW → COMPACTING...</div>
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button class="btn btn-primary btn-sm" onclick="sendTurn()">▶ Send message</button>
+                <button class="btn btn-danger btn-sm" onclick="newSession()">🔄 New session</button>
+                <button class="btn btn-sm" onclick="compactNow()">🗜 /compact</button>
+              </div>
+              <div class="anim-tag" id="tankAnimTag">Blocks drop in from top and stack. Tank glows amber then red as it fills.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Lost in the middle — accuracy U-curve</div>
+          <div class="ucurve" id="ucurve"></div>
+          <div class="ucurve-labels"><span>Start ✓</span><span>Middle ✗ forgotten</span><span>End ✓</span></div>
+          <div class="anno" style="background:rgba(251,191,36,0.08);border-color:#fbbf24">Liu et al. (arXiv:2307.03172): GPT-3.5-Turbo's multi-document QA performance can drop by more than 20% when relevant info sits in the middle of a long context. Put critical instructions at START and restate at END.</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-lbl">Session cost growth — same chat, turn by turn</div>
+        <div id="sessGrowthBars"></div>
+        <div class="anim-tag">Bars grow taller after each "Send message" click — cost compounds because the model re-reads ALL prior turns every time</div>
+      </div>
+    </div>
+
+    <!-- ZONE E: COST GAUGE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">E</div>
+        <div class="zone-title">Cost fuel gauge</div>
+        <div class="zone-sub">Needle sweeps · odometer ticks · same vs fresh session race</div>
+      </div>
+      <div class="grid3">
+        <div class="card">
+          <div class="card-lbl">Live fuel gauge</div>
+          <div class="gauge-box">
+            <div class="gauge-svg-wrap">
+              <svg viewBox="0 0 140 80" width="100%">
+                <path d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="#1b1e26" stroke-width="14" stroke-linecap="round"/>
+                <path d="M 10 75 A 60 60 0 0 1 130 75" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="0" id="gaugeArc"/>
+                <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#4ade80"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f87171"/>
+                </linearGradient></defs>
+                <line x1="70" y1="75" x2="70" y2="25" stroke="#fff" stroke-width="3" stroke-linecap="round" id="gaugeNeedle" transform="rotate(-60 70 75)"/>
+                <circle cx="70" cy="75" r="5" fill="#fff"/>
+              </svg>
+            </div>
+            <div class="odometer" id="gaugeVal">$0.0000</div>
+            <div class="odometer-lbl">this turn</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Same session vs fresh daily</div>
+          <div class="bar-r"><span class="bar-lbl" style="color:#f87171">Same session</span><div class="bar-o"><div class="bar-i" id="raceSame" style="width:5%;background:#f87171"></div></div><span class="bar-v" id="raceSameVal">$0.000</span></div>
+          <div class="bar-r"><span class="bar-lbl" style="color:#4ade80">Fresh + CONTEXT.md</span><div class="bar-o"><div class="bar-i" id="raceFresh" style="width:5%;background:#4ade80"></div></div><span class="bar-v" id="raceFreshVal">$0.000</span></div>
+          <div class="anno" id="raceAnno" style="background:rgba(74,222,128,0.08);border-color:#4ade80">Send a few messages to see the cost gap grow.</div>
+          <div style="margin-top:10px">
+            <div class="card-lbl">With prompt caching</div>
+            <div class="bar-r"><span class="bar-lbl">No caching</span><div class="bar-o"><div class="bar-i" style="width:100%;background:#f87171"></div></div><span class="bar-v">$0.0150</span></div>
+            <div class="bar-r"><span class="bar-lbl">Cache hit</span><div class="bar-o"><div class="bar-i" style="width:10%;background:#4ade80"></div></div><span class="bar-v">$0.0015</span></div>
+            <div style="font-size:10px;color:#4ade80">Anthropic: cache hits cost 90% less than standard input tokens</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Model cost — same prompt, your selection highlighted</div>
+          <div id="modelCostBars"></div>
+          <div class="anno" style="background:rgba(251,191,36,0.08);border-color:#fbbf24">Up to 50× cost difference between cheapest and priciest model for the identical prompt.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="warning-strip">
+      <span style="font-size:18px">⚠</span>
+      <div><strong>Agent mode warning:</strong> single agents use ~4× the tokens of a plain chat. Multi-agent systems use ~15×. A misbehaving subagent can multiply cost 10× more on top. Always set a budget cap before running autonomous agents.</div>
+    </div>
+
+    <!-- ZONE F: HALLUCINATION LAB -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(248,113,113,0.15);color:#f87171">F</div>
+        <div class="zone-title">Hallucination lab</div>
+        <div class="zone-sub">Risk meter reacts to 3 sliders · chat streams live</div>
+      </div>
+      <div class="grid3">
+        <div class="card">
+          <div class="card-lbl">Risk-o-meter — 3 live factors</div>
+          <div class="risk-ring-wrap">
+            <div class="risk-ring" id="riskRing" style="border-color:#fbbf24">
+              <div class="risk-pct" id="riskPctVal" style="color:#fbbf24">5%</div>
+              <div class="risk-lbl" style="color:#fbbf24">low</div>
+            </div>
+            <div style="flex:1">
+              <div class="slider-row"><span class="slider-lbl" style="width:80px">Prompt clarity</span><input type="range" id="clarSlider" min="0" max="100" value="80" oninput="updateRisk()"><span class="slider-val" id="clarVal">80%</span></div>
+            </div>
+          </div>
+          <div class="slider-row"><span class="slider-lbl" style="width:80px">Context fill</span><input type="range" id="ctxFillSlider" min="0" max="100" value="5" oninput="updateRisk()" disabled><span class="slider-val" id="ctxFillVal">5%</span></div>
+          <div style="font-size:10px;color:var(--muted2);margin-top:4px">Context fill auto-updates from Zone D · temperature comes from Zone A</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Live chat — hover red text</div>
+          <div id="hallucChat"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Grounding fixes — click to apply</div>
+          <div id="groundingFixes"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE G: OPTIMIZATION -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">G</div>
+        <div class="zone-title">Optimization console</div>
+        <div class="zone-sub">Prompt score · context actions · dos and don'ts</div>
+      </div>
+      <div class="grid3">
+        <div class="card">
+          <div class="card-lbl">Prompt quality checklist</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div class="risk-ring" id="qualityRing" style="width:54px;height:54px;border-color:#f87171">
+              <div style="font-size:14px;font-weight:800;color:#f87171" id="qualityScore">3/7</div>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#f87171" id="qualityLabel">Needs work</div>
+              <div style="font-size:10px;color:var(--muted)">based on your prompt in Zone A</div>
+            </div>
+          </div>
+          <div id="checklistItems"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Context actions — click for impact</div>
+          <div id="contextActions"></div>
+          <div class="savings-box">
+            <div class="savings-num" id="savedTotal">$0.000</div>
+            <div class="savings-lbl">saved this session by optimizing</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Dos and don'ts — contextual</div>
+          <div id="dosDontsFeed"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-lbl">Which model for which task?</div>
+        <div class="decision-row" id="decisionRow"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- IMAGE PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-image" style="--accent:#f75fd1;--accent-bg:rgba(247,95,209,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#f75fd1;color:#f9a8e0;background:rgba(247,95,209,0.1)">Image Generation Simulator</div>
+      <h1>Watch noise become a picture</h1>
+      <p>Pick a size and model, hit generate — watch the patch tokenizer count vision tokens and the diffusion model denoise step by step, with real per-image cost.</p>
+    </div>
+
+    <!-- ZONE A: PROMPT + SIZE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(247,95,209,0.15);color:#f9a8e0">A</div>
+        <div class="zone-title">Image studio</div>
+        <div class="zone-sub">Master control — patch grid + cost react live</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Your prompt</div>
+          <textarea class="prompt-area" id="imgPrompt" placeholder="A cow grazing in a Coimbatore organic farm at golden hour, cinematic...">An organic farm at golden hour, cinematic lighting, wide shot</textarea>
+          <div class="anim-tag">Prompt text itself is also tokenized as text tokens — billed separately from the image's vision tokens</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Resolution — changes patch count instantly</div>
+          <div class="model-grid" id="imgSizeGrid" style="grid-template-columns:repeat(4,1fr)"></div>
+          <div class="card-lbl" style="margin-top:6px">Model</div>
+          <div class="model-grid" id="imgModelGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE B: PATCH TOKENIZER -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">B</div>
+        <div class="zone-title">Patch tokenizer</div>
+        <div class="zone-sub">Image cut into 32×32px patches · each patch = 1 vision token</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Live patch grid</div>
+          <div class="patch-grid-wrap">
+            <div class="patch-canvas" id="patchCanvas" style="width:200px;height:200px">
+              <div class="patch-grid" id="patchGrid"></div>
+            </div>
+            <div style="flex:1;min-width:160px">
+              <div class="mini-stat-row"><span class="mini-stat-lbl">Grid size</span><span class="mini-stat-val" id="patchGridDim" style="color:#f9a8e0">—</span></div>
+              <div class="mini-stat-row"><span class="mini-stat-lbl">Vision tokens</span><span class="mini-stat-val" id="patchTokCount" style="color:#f9a8e0">—</span></div>
+              <div class="mini-stat-row"><span class="mini-stat-lbl">Formula</span><span class="mini-stat-val" style="font-size:10px">⌈w/32⌉×⌈h/32⌉</span></div>
+              <div class="anno" style="background:rgba(96,165,250,0.08);border-color:#60a5fa">OpenAI covers an image in 32×32px patches, each one vision token. ViT/BEiT-style models instead split into a fixed 14×14 grid regardless of size.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Cost breakdown — this image</div>
+          <div id="imgCostBreak"></div>
+          <div class="savings-box" style="margin-top:10px">
+            <div class="savings-num" id="imgTotalCost" style="color:#f9a8e0">$0.000</div>
+            <div class="savings-lbl">total for this generation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE C: DIFFUSION / DENOISE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(247,95,209,0.15);color:#f9a8e0">C</div>
+        <div class="zone-title">Denoising — cinematic</div>
+        <div class="zone-sub">Click generate to watch random static become a picture</div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">Diffusion steps — static → structure → detail</div>
+        <div class="denoise-strip" id="denoiseStrip"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary btn-sm" onclick="generateImage()">▶ Generate image</button>
+          <span style="font-size:11px;color:var(--muted)" id="genStatusTxt">Idle</span>
+        </div>
+        <div class="anim-tag">An artist who paints by progressively "denoising" random static into a picture guided by your words — each step removes a bit more noise toward your prompt</div>
+      </div>
+    </div>
+
+    <!-- ZONE D: COST COMPARISON ACROSS MODELS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">D</div>
+        <div class="zone-title">Cost vs quality across providers</div>
+        <div class="zone-sub">Same prompt, same size, different model</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Cost per image — your size selection</div>
+          <div id="imgModelCostBars"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Known failure modes — click to preview</div>
+          <div id="imgFailureModes"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE E: OPTIMIZATION -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">E</div>
+        <div class="zone-title">Dos and don'ts</div>
+        <div class="zone-sub">Image-specific cost levers</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">📐</span><span class="tip-text">Generate at the smallest size that meets your need — patch count scales with resolution</span></div>
+          <div class="tip-row"><span class="tip-icon">✍</span><span class="tip-text">Be specific about composition once instead of regenerating 10× blindly</span></div>
+          <div class="tip-row"><span class="tip-icon">🔁</span><span class="tip-text">Use img2img/inpainting to fix one region instead of a full regenerate</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't ask for dense readable text in-image — rendering is still unreliable</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't max resolution "just in case" — doubles vision tokens for marginal gain</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't ignore licensing — generated images can carry copyright ambiguity</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">Creators &amp; marketers for concept art, thumbnails, social posts, mockups. Not for: final print-quality work needing pixel-perfect text or brand-exact colors without heavy post-editing.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- VIDEO PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-video" style="--accent:#ff8a4c;--accent-bg:rgba(255,138,76,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#ff8a4c;color:#ffc299;background:rgba(255,138,76,0.1)">Video Generation Simulator</div>
+      <h1>An image generator stretched across time</h1>
+      <p>Pick duration and resolution — watch the spacetime patch grid grow, billing tick up per second, and coherence decay the longer the clip runs.</p>
+    </div>
+
+    <!-- ZONE A: CONTROLS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ffc299">A</div>
+        <div class="zone-title">Clip studio</div>
+        <div class="zone-sub">Duration and resolution drive everything below</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Prompt</div>
+          <textarea class="prompt-area" id="vidPrompt" placeholder="A cow walking across a misty organic farm at sunrise...">A drone shot flying over a green organic farm at sunrise, mist rising</textarea>
+          <div class="slider-row" style="margin-top:10px">
+            <span class="slider-lbl">Duration</span>
+            <input type="range" id="vidDurSlider" min="2" max="20" value="8" step="1" oninput="vidUpdate()">
+            <span class="slider-val" id="vidDurVal">8s</span>
+          </div>
+          <div class="anim-tag">Real clips currently cap around 8–20 seconds for coherent single shots</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Resolution &amp; model</div>
+          <div class="model-grid" id="vidResGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+          <div class="card-lbl" style="margin-top:6px">Model</div>
+          <div class="model-grid" id="vidModelGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE B: SPATIOTEMPORAL PATCHES -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">B</div>
+        <div class="zone-title">Spacetime patch grid</div>
+        <div class="zone-sub">A Diffusion Transformer treats video as a 3D grid: width × height × time</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Frames stacking into a spacetime cube</div>
+          <div class="denoise-strip" id="vidFrameStrip"></div>
+          <div class="mini-stat-row" style="margin-top:10px"><span class="mini-stat-lbl">Frames generated</span><span class="mini-stat-val" id="vidFrameCount" style="color:#ffc299">—</span></div>
+          <div class="mini-stat-row"><span class="mini-stat-lbl">Spacetime patches (approx)</span><span class="mini-stat-val" id="vidPatchCount" style="color:#ffc299">—</span></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Billing — per second, ticking live</div>
+          <div class="gauge-box">
+            <div style="font-size:32px;font-weight:800;font-family:'JetBrains Mono',monospace;color:#ffc299" id="vidLiveCost">$0.00</div>
+            <div class="odometer-lbl">running cost as clip renders</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+            <button class="btn btn-primary btn-sm" onclick="renderVideo()">▶ Render clip</button>
+          </div>
+          <div class="anno" style="background:rgba(255,138,76,0.08);border-color:#ff8a4c" id="vidRateNote">Veo API ≈ $0.03–$0.50/sec depending on model and resolution.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE C: COHERENCE DECAY -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(248,113,113,0.15);color:#f87171">C</div>
+        <div class="zone-title">Coherence decay</div>
+        <div class="zone-sub">Longer clips drift — physics, faces, and object identity degrade over time</div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">Scene coherence across the clip's duration</div>
+        <div class="coherence-track" id="coherenceTrack"></div>
+        <div class="ucurve-labels"><span>0s start ✓</span><span id="coherenceMidLbl">mid</span><span>end — drift risk</span></div>
+        <div class="anno" style="background:rgba(248,113,113,0.08);border-color:#f87171" id="coherenceAnno">Short clips stay coherent. Past ~10–12s, hands, faces, and physics start to drift without manual keyframing.</div>
+      </div>
+    </div>
+
+    <!-- ZONE D: COST ACROSS PROVIDERS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">D</div>
+        <div class="zone-title">Cost across providers — same clip length</div>
+        <div class="zone-sub">Video is the most expensive modality per token-equivalent</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Per-clip cost comparison</div>
+          <div id="vidModelCostBars"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Provider notes</div>
+          <div class="tip-row"><span class="tip-icon">🔊</span><span class="tip-text">Veo 3.1 is the only model generating native 48kHz synchronized dialogue audio with the video</span></div>
+          <div class="tip-row"><span class="tip-icon">⚠</span><span class="tip-text">OpenAI's Sora 2 web/app was discontinued April 26, 2026; API shuts down September 24, 2026 — don't build new pipelines on it</span></div>
+          <div class="tip-row"><span class="tip-icon">🎬</span><span class="tip-text">Kling 3.0, Runway Gen-4.5, Seedance 2.0, and Luma Ray3 are active alternatives</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE E: DOS/DONTS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">E</div>
+        <div class="zone-title">Dos and don'ts</div>
+        <div class="zone-sub">Video-specific cost levers</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">✂</span><span class="tip-text">Render short test clips at low resolution first, upscale only the final cut</span></div>
+          <div class="tip-row"><span class="tip-icon">🖼</span><span class="tip-text">Use image-to-video from a clean still to anchor identity and reduce drift</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't request long single-shot clips with complex physics — coherence breaks down</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't render at max resolution for drafts — re-render the final once approved</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">Creators and studios for concepting, social ads, b-roll. Expensive and slow — not for bulk or real-time use.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- VOICE PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-voice" style="--accent:#2dd4bf;--accent-bg:rgba(45,212,191,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#2dd4bf;color:#7fe6d8;background:rgba(45,212,191,0.1)">Voice / Audio Simulator</div>
+      <h1>Stenographer, voice actor, impressionist</h1>
+      <p>Switch between STT, TTS, and voice cloning — type or paste text, watch the waveform render, and see real per-character and per-second pricing.</p>
+    </div>
+
+    <!-- ZONE A: MODE SWITCH -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(45,212,191,0.15);color:#7fe6d8">A</div>
+        <div class="zone-title">Audio studio</div>
+        <div class="zone-sub">Three modes, three billing models</div>
+      </div>
+      <div class="card">
+        <div class="mode-switch" id="voiceModeSwitch"></div>
+        <div id="voiceModeBody"></div>
+      </div>
+    </div>
+
+    <!-- ZONE B: WAVEFORM -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(45,212,191,0.15);color:#7fe6d8">B</div>
+        <div class="zone-title">Live waveform</div>
+        <div class="zone-sub">Streams as audio renders — TTS starts under 500ms</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl" id="waveformLbl">Waveform</div>
+          <div class="waveform" id="waveformBars"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="playVoice()">▶ Run</button>
+            <span style="font-size:11px;color:var(--muted)" id="voiceStatusTxt">Idle</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Latency race — streaming vs batch</div>
+          <div class="bar-r"><span class="bar-lbl">Flash TTS (~75ms)</span><div class="bar-o"><div class="bar-i" id="latFlash" style="width:5%;background:#2dd4bf"></div></div><span class="bar-v" id="latFlashVal">75 ms</span></div>
+          <div class="bar-r"><span class="bar-lbl">Expressive TTS</span><div class="bar-o"><div class="bar-i" id="latExpr" style="width:30%;background:#fbbf24"></div></div><span class="bar-v" id="latExprVal">~400 ms</span></div>
+          <div class="bar-r"><span class="bar-lbl">STT (file, 30s clip)</span><div class="bar-o"><div class="bar-i" id="latStt" style="width:15%;background:#60a5fa"></div></div><span class="bar-v" id="latSttVal">~1 s</span></div>
+          <div class="anno" style="background:rgba(45,212,191,0.08);border-color:#2dd4bf">ElevenLabs Flash v2.5 streams at ~75ms latency. STT processes at 20–50× real-time speed.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE C: COST -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">C</div>
+        <div class="zone-title">Billing breakdown</div>
+        <div class="zone-sub" id="voiceBillingSub">Character-based for TTS, second-based for STT</div>
+      </div>
+      <div class="grid3">
+        <div class="card metric-card"><div class="metric-num" id="vChars" style="color:#7fe6d8">0</div><div class="metric-lbl" id="vCharsLbl">Characters</div></div>
+        <div class="card metric-card"><div class="metric-num" id="vSeconds" style="color:#60a5fa">0s</div><div class="metric-lbl">Audio seconds</div></div>
+        <div class="card metric-card"><div class="metric-num" id="vCost" style="color:#fbbf24">$0.000</div><div class="metric-lbl">Estimated cost</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-lbl">Provider comparison — same input</div>
+        <div id="voiceModelCostBars"></div>
+      </div>
+    </div>
+
+    <!-- ZONE D: DOS/DONTS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">D</div>
+        <div class="zone-title">Dos and don'ts</div>
+        <div class="zone-sub">Voice-specific cost levers</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">⚡</span><span class="tip-text">Use flash/turbo TTS models for real-time voice agents — latency matters more than max expressiveness there</span></div>
+          <div class="tip-row"><span class="tip-icon">✂</span><span class="tip-text">Trim silence before sending audio to STT — you're billed per second processed</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't use expressive/high-fidelity TTS for short transactional prompts — flash is enough</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't clone a voice without explicit consent — most providers require verification</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">App builders (voice agents like Priya), accessibility tools, media/podcast production, IVR and telephony.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- CODE PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-code" style="--accent:#4ade80;--accent-bg:rgba(74,222,128,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#4ade80;color:#9ae6b4;background:rgba(74,222,128,0.1)">Coding Model Simulator</div>
+      <h1>A senior pair-programmer who read most of GitHub</h1>
+      <p>Add files to context, toggle Ask vs Agent mode, and watch how multi-file reasoning and agentic loops multiply token cost — exactly like your Copilot workflow on PR00052709.</p>
+    </div>
+
+    <!-- ZONE A: MODE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#9ae6b4">A</div>
+        <div class="zone-title">Copilot mode</div>
+        <div class="zone-sub">Ask = discovery, read-only · Agent = bulk multi-file edits</div>
+      </div>
+      <div class="card">
+        <div class="mode-switch">
+          <div class="mode-btn sel" id="codeModeAsk" onclick="setCodeMode('ask')">💬 Ask mode</div>
+          <div class="mode-btn" id="codeModeAgent" onclick="setCodeMode('agent')">🤖 Agent mode</div>
+        </div>
+        <div id="codeModeDesc" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
+      </div>
+    </div>
+
+    <!-- ZONE B: FILE CONTEXT BUILDER -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">B</div>
+        <div class="zone-title">Multi-file context</div>
+        <div class="zone-sub">Click files to add/remove — like @file in Cursor or Copilot context</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Project files — click to toggle into context</div>
+          <div id="codeFileList"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Why code burns tokens faster than prose</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">
+            Code is token-dense: brackets, indentation, and identifiers each cost tokens that carry little semantic weight compared to prose words.
+          </div>
+          <div class="bar-r" style="margin-top:10px"><span class="bar-lbl">Plain prose (100 words)</span><div class="bar-o"><div class="bar-i" style="width:35%;background:#60a5fa"></div></div><span class="bar-v">~130 tok</span></div>
+          <div class="bar-r"><span class="bar-lbl">Same idea as code</span><div class="bar-o"><div class="bar-i" style="width:90%;background:#f87171"></div></div><span class="bar-v">~340 tok</span></div>
+          <div class="anno" style="background:rgba(74,222,128,0.08);border-color:#4ade80">A full COBOL .cpb file ≈ 8,000+ tokens — that's why bulk PIC clause changes across 22 files add up fast.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE C: AGENTIC LOOP -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(248,113,113,0.15);color:#f87171">C</div>
+        <div class="zone-title">Agentic loop — Agent mode only</div>
+        <div class="zone-sub">Each loop re-reads file context + history → ~4× a plain chat</div>
+      </div>
+      <div class="card">
+        <div class="loop-track" id="codeLoopTrack"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="runCodeTask()">▶ Run task</button>
+          <button class="btn btn-danger btn-sm" onclick="resetCodeTask()">🔄 Reset</button>
+        </div>
+        <div class="anim-tag" id="codeLoopAnno">Switch to Agent mode to watch the read → edit → test → fix loop run</div>
+      </div>
+    </div>
+
+    <!-- ZONE D: COST -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">D</div>
+        <div class="zone-title">Live cost</div>
+        <div class="zone-sub">Files in context + mode multiplier</div>
+      </div>
+      <div class="grid4">
+        <div class="card metric-card"><div class="metric-num" id="codeCtxTok" style="color:#9ae6b4">0</div><div class="metric-lbl">Context tokens</div></div>
+        <div class="card metric-card"><div class="metric-num" id="codeMult" style="color:#fbbf24">1×</div><div class="metric-lbl">Mode multiplier</div></div>
+        <div class="card metric-card"><div class="metric-num" id="codeTurnCost" style="color:#f87171">$0</div><div class="metric-lbl">Est. cost / call</div></div>
+        <div class="card metric-card"><div class="metric-num" id="codeLoopCount" style="color:#60a5fa">0</div><div class="metric-lbl">Loop iterations</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-lbl">Model comparison for this context size</div>
+        <div id="codeModelCostBars"></div>
+      </div>
+    </div>
+
+    <!-- ZONE E: DOS/DONTS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">E</div>
+        <div class="zone-title">Dos and don'ts</div>
+        <div class="zone-sub">Credit-conscious habits for enterprise Copilot use</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">🎯</span><span class="tip-text">Use Ask mode for discovery/reading, Agent mode only for confirmed bulk changes</span></div>
+          <div class="tip-row"><span class="tip-icon">📌</span><span class="tip-text">Reference exact files (@file) instead of letting it search the whole repo</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't run Agent mode on a vague ask like "fix the auth" — be specific about file and line</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't keep stacking files into context you're no longer editing — drop them</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">Developers doing multi-file refactors, debugging, and reviews — exactly the PIC S9(9)→S9(18) byte-offset migration across 22 .cpb files.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- EMBEDDING PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-embed" style="--accent:#60a5fa;--accent-bg:rgba(96,165,250,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#60a5fa;color:#a8caf9;background:rgba(96,165,250,0.1)">Embedding Model Simulator</div>
+      <h1>A GPS coordinate for meaning</h1>
+      <p>Type phrases, watch them land in vector space — similar ideas cluster together even with zero shared words. This is what powers your PSA2 and PSA semantic search.</p>
+    </div>
+
+    <!-- ZONE A: INPUT -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#a8caf9">A</div>
+        <div class="zone-title">Embedding studio</div>
+        <div class="zone-sub">Add phrases — each becomes a dot in meaning-space</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Add a phrase</div>
+          <textarea class="prompt-area" id="embedInput" style="min-height:50px" placeholder="e.g. login problem">authentication failure</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-primary btn-sm" onclick="addEmbedPoint()">+ Embed &amp; plot</button>
+            <button class="btn btn-danger btn-sm" onclick="resetEmbedSpace()">🔄 Reset space</button>
+          </div>
+          <div class="anim-tag">Try "login problem" then "authentication failure" — watch them land close together despite zero shared words</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Dimensions — Matryoshka truncation</div>
+          <div class="slider-row">
+            <span class="slider-lbl">Dimensions</span>
+            <input type="range" id="embedDimSlider" min="0" max="4" value="3" step="1" oninput="embedDimUpdate()">
+            <span class="slider-val" id="embedDimVal">1536</span>
+          </div>
+          <div class="anno" style="background:rgba(96,165,250,0.08);border-color:#60a5fa">Matryoshka Representation Learning lets you truncate a 1536-dim vector down to 256 and keep most of the quality — smaller storage, faster search.</div>
+          <div class="mini-stat-row"><span class="mini-stat-lbl">Storage per 1M vectors</span><span class="mini-stat-val" id="embedStorage" style="color:#a8caf9">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE B: VECTOR SPACE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#a8caf9">B</div>
+        <div class="zone-title">Live meaning-space</div>
+        <div class="zone-sub">Distance = semantic similarity, not word overlap</div>
+      </div>
+      <div class="card">
+        <div class="vec-space" id="vecSpace"></div>
+        <div class="anim-tag">Closer dots = closer meaning. This is exactly how RAG retrieval finds your KG nodes in PSA2/PSA.</div>
+      </div>
+    </div>
+
+    <!-- ZONE C: COST -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">C</div>
+        <div class="zone-title">Cost — input only, very cheap</div>
+        <div class="zone-sub">No generated output, so no output-token cost</div>
+      </div>
+      <div class="grid3">
+        <div class="card metric-card"><div class="metric-num" id="embedTokCount" style="color:#a8caf9">0</div><div class="metric-lbl">Total input tokens</div></div>
+        <div class="card metric-card"><div class="metric-num" id="embedCost" style="color:#fbbf24">$0.0000</div><div class="metric-lbl">Total cost so far</div></div>
+        <div class="card metric-card"><div class="metric-num" id="embedPoints" style="color:#4ade80">0</div><div class="metric-lbl">Phrases embedded</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-lbl">Provider comparison — per 1M tokens, input only</div>
+        <div id="embedModelCostBars"></div>
+      </div>
+    </div>
+
+    <!-- ZONE D: RAG PIPELINE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(45,212,191,0.15);color:#2dd4bf">D</div>
+        <div class="zone-title">RAG pipeline — where this fits</div>
+        <div class="zone-sub">Embeddings retrieve only the relevant chunks instead of pasting everything</div>
+      </div>
+      <div class="card">
+        <div class="pipeline-track" id="ragPipeline">
+          <div class="pipe-box" style="background:rgba(96,165,250,0.1);border-color:rgba(96,165,250,0.4)"><div class="pipe-box-title">📄 Documents</div><div class="pipe-box-sub">your KG / files</div></div>
+          <div class="pipe-connector"><div class="pipe-line" style="background:linear-gradient(to right,#60a5fa,#2dd4bf)"></div></div>
+          <div class="pipe-box" style="background:rgba(45,212,191,0.1);border-color:rgba(45,212,191,0.4)"><div class="pipe-box-title">🔢 Embed</div><div class="pipe-box-sub">chunk → vector</div></div>
+          <div class="pipe-connector"><div class="pipe-line" style="background:linear-gradient(to right,#2dd4bf,#7c6ff7)"></div></div>
+          <div class="pipe-box" style="background:rgba(124,111,247,0.1);border-color:rgba(124,111,247,0.4)"><div class="pipe-box-title">🔍 Retrieve</div><div class="pipe-box-sub">top-k similar</div></div>
+          <div class="pipe-connector"><div class="pipe-line" style="background:linear-gradient(to right,#7c6ff7,#4ade80)"></div></div>
+          <div class="pipe-box" style="background:rgba(74,222,128,0.1);border-color:rgba(74,222,128,0.4)"><div class="pipe-box-title">💬 LLM answers</div><div class="pipe-box-sub">grounded in chunk</div></div>
+        </div>
+        <div class="anno" style="background:rgba(74,222,128,0.08);border-color:#4ade80">This is the gap between PSA2's lean philosophy and "paste everything" — query the KG/vector store only when needed, keep the context window minimal.</div>
+      </div>
+    </div>
+
+    <!-- ZONE E: DOS/DONTS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">E</div>
+        <div class="zone-title">Dos and don'ts</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">✂</span><span class="tip-text">Chunk thoughtfully — chunk size and overlap matter more than model choice</span></div>
+          <div class="tip-row"><span class="tip-icon">📉</span><span class="tip-text">Truncate dimensions via MRL when storage/speed matters more than the last bit of accuracy</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't expect embeddings to generate text — they're retrieval-only, not generative</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't skip metadata/filtering — pure vector similarity alone often isn't enough</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">Developers building search and RAG — this is the backbone of PSA2's Neo4j KG retrieval and PSA's pgvector layer.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- REASONING PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-reason" style="--accent:#fbbf24;--accent-bg:rgba(251,191,36,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#fbbf24;color:#fde08a;background:rgba(251,191,36,0.1)">Reasoning Model Simulator</div>
+      <h1>A student working it out on scratch paper</h1>
+      <p>Toggle extended thinking on a hard problem — watch hidden reasoning tokens accumulate and time-to-first-token stretch out, then see when it actually helps.</p>
+    </div>
+
+    <!-- ZONE A: PROBLEM + TOGGLE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(251,191,36,0.15);color:#fde08a">A</div>
+        <div class="zone-title">Problem studio</div>
+        <div class="zone-sub">Pick a task type, toggle extended thinking</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Task</div>
+          <div class="model-grid" id="reasonTaskGrid" style="grid-template-columns:repeat(2,1fr)"></div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:10px">
+            <div class="toggle-switch" id="reasonToggle" onclick="toggleReasoning()"><div class="toggle-knob"></div></div>
+            <span style="font-size:12px;font-weight:700" id="reasonToggleLbl">Extended thinking: OFF</span>
+          </div>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="runReasoning()">▶ Run</button>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Scratchpad — hidden chain-of-thought</div>
+          <div class="scratchpad" id="reasonScratch">Toggle thinking ON and click Run to see the model "think" before answering.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE B: TTFT -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">B</div>
+        <div class="zone-title">Time to first token</div>
+        <div class="zone-sub">Reasoning models think before streaming anything back</div>
+      </div>
+      <div class="card">
+        <div class="ttft-bar-wrap">
+          <span style="font-size:11px;color:var(--muted);width:90px;flex-shrink:0">TTFT</span>
+          <div class="ttft-track"><div class="ttft-fill" id="ttftFill" style="width:0%;background:#fbbf24"></div></div>
+          <span style="font-size:12px;font-weight:700;min-width:60px;text-align:right" id="ttftVal">0 ms</span>
+        </div>
+        <div class="mini-stat-row" style="margin-top:10px"><span class="mini-stat-lbl">Direct request (no thinking)</span><span class="mini-stat-val" style="color:#4ade80">~600 ms</span></div>
+        <div class="mini-stat-row"><span class="mini-stat-lbl">Reasoning model thinking</span><span class="mini-stat-val" style="color:#f87171">10,000–150,000 ms</span></div>
+        <div class="anno" style="background:rgba(251,191,36,0.08);border-color:#fbbf24">Reasoning models trade latency for accuracy on hard problems — TTFT can stretch to 10–150 seconds.</div>
+      </div>
+    </div>
+
+    <!-- ZONE C: TOKEN COST + EVIDENCE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">C</div>
+        <div class="zone-title">Hidden reasoning tokens cost real money</div>
+        <div class="zone-sub">You're billed for thinking tokens even though you don't see them</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Token + cost breakdown</div>
+          <div id="reasonCostBreak"></div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Does CoT actually help? — Wharton evidence</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">Per Wharton Generative AI Labs (Meincke, Mollick, Mollick &amp; Shapiro, June 2025), explicit CoT prompting on already-reasoning models gave small average gains: o3-mini +2.9%, o4-mini +3.1% — while taking 35–600% longer.</div>
+          <div class="bar-r" style="margin-top:10px"><span class="bar-lbl">Accuracy gain (CoT)</span><div class="bar-o"><div class="bar-i" style="width:8%;background:#4ade80"></div></div><span class="bar-v">+2.9–3.1%</span></div>
+          <div class="bar-r"><span class="bar-lbl">Time cost</span><div class="bar-o"><div class="bar-i" style="width:90%;background:#f87171"></div></div><span class="bar-v">+35–600%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE D: WHEN TO USE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">D</div>
+        <div class="zone-title">When reasoning models earn their cost</div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-lbl">✓ Worth it</div>
+          <div class="tip-row"><span class="tip-icon">🧮</span><span class="tip-text">Multi-step math, logic puzzles, complex proofs</span></div>
+          <div class="tip-row"><span class="tip-icon">🏗</span><span class="tip-text">Architecture decisions with many interacting constraints</span></div>
+          <div class="tip-row"><span class="tip-icon">🔬</span><span class="tip-text">Research synthesis requiring careful multi-source reasoning</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Overkill</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Simple Q&amp;A, classification, formatting — wastes 10–150s and money</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">High-volume routine tasks — route to a cheap model instead</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- ============================================================ -->
+<!-- AGENT PAGE — FULL SIMULATOR -->
+<!-- ============================================================ -->
+<div class="page" id="page-agent" style="--accent:#f87171;--accent-bg:rgba(248,113,113,0.12)">
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="hero-badge" style="border-color:#f87171;color:#fca5a5;background:rgba(248,113,113,0.1)">Agent Mode Simulator</div>
+      <h1>An intern who goes off and does the legwork</h1>
+      <p>Run a single agent's tool-call loop, then fan it out into a multi-agent team — watch the 4× and 15× token multipliers compound in real time, and see what a runaway subagent costs without a circuit breaker.</p>
+    </div>
+
+    <!-- ZONE A: MODE -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(248,113,113,0.15);color:#fca5a5">A</div>
+        <div class="zone-title">Agent architecture</div>
+        <div class="zone-sub">Single agent loop vs orchestrator + subagents</div>
+      </div>
+      <div class="card">
+        <div class="mode-switch">
+          <div class="mode-btn sel" id="agentModeSingle" onclick="setAgentMode('single')">🔂 Single agent (~4×)</div>
+          <div class="mode-btn" id="agentModeMulti" onclick="setAgentMode('multi')">🕸 Multi-agent (~15×)</div>
+        </div>
+        <div id="agentModeBody"></div>
+      </div>
+    </div>
+
+    <!-- ZONE B: LOOP / FAN VISUAL -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(251,191,36,0.15);color:#fbbf24">B</div>
+        <div class="zone-title" id="agentVisualTitle">Single agent loop</div>
+        <div class="zone-sub">Click run to watch it execute</div>
+      </div>
+      <div class="card">
+        <div id="agentSingleView">
+          <div class="loop-track" id="agentLoopTrack"></div>
+        </div>
+        <div id="agentMultiView" style="display:none">
+          <div class="fan-wrap">
+            <div class="fan-lead" id="fanLead">Lead<br>Opus</div>
+            <div style="color:var(--muted2);font-size:11px">spawns</div>
+            <div class="fan-sub-row" id="fanSubRow"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="runAgentTask()">▶ Run task</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAgentTask()">🔄 Reset</button>
+        </div>
+        <div class="anim-tag" id="agentRunAnno">Will I need this tool output again, or just the conclusion? — Anthropic's mental test for when to spawn a subagent</div>
+      </div>
+    </div>
+
+    <!-- ZONE C: LIVE COST -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(255,138,76,0.15);color:#ff8a4c">C</div>
+        <div class="zone-title">Live token + cost multiplier</div>
+        <div class="zone-sub">Same task, compared to a plain chat baseline</div>
+      </div>
+      <div class="grid4">
+        <div class="card metric-card"><div class="metric-num" id="agentBaseTok" style="color:#9ae6b4">~800</div><div class="metric-lbl">Plain chat baseline</div></div>
+        <div class="card metric-card"><div class="metric-num" id="agentMultTok" style="color:#fbbf24">0</div><div class="metric-lbl">Agent tokens used</div></div>
+        <div class="card metric-card"><div class="metric-num" id="agentMultX" style="color:#f87171">1×</div><div class="metric-lbl">Multiplier</div></div>
+        <div class="card metric-card"><div class="metric-num" id="agentCost" style="color:#fca5a5">$0.000</div><div class="metric-lbl">Estimated cost</div></div>
+      </div>
+    </div>
+
+    <!-- ZONE D: RUNAWAY SIMULATOR -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(248,113,113,0.15);color:#f87171">D</div>
+        <div class="zone-title">Runaway cost simulator</div>
+        <div class="zone-sub">A misbehaving subagent or oversized tool result can multiply cost 10×+ more — the published architecture has no built-in circuit breaker</div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-lbl">Budget cap — toggle the safety net</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div class="toggle-switch" id="budgetCapToggle" onclick="toggleBudgetCap()"><div class="toggle-knob"></div></div>
+            <span style="font-size:12px;font-weight:700" id="budgetCapLbl">Budget cap: OFF</span>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="simulateRunaway()">⚠ Simulate a runaway subagent</button>
+          <div class="anim-tag">With the cap OFF, watch cost spiral. With it ON, the run stops at your limit.</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Cost trajectory</div>
+          <div class="coherence-track" id="runawayTrack"></div>
+          <div class="odometer" id="runawayCost" style="font-size:20px;margin-top:8px">$0.000</div>
+          <div class="odometer-lbl" id="runawayStatus">idle</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONE E: FRAMEWORKS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(96,165,250,0.15);color:#60a5fa">E</div>
+        <div class="zone-title">Real frameworks</div>
+        <div class="zone-sub">Click to compare</div>
+      </div>
+      <div class="card">
+        <div id="frameworkCompare"></div>
+      </div>
+    </div>
+
+    <!-- ZONE F: DOS/DONTS -->
+    <div class="zone">
+      <div class="zone-head">
+        <div class="zone-num" style="background:rgba(74,222,128,0.15);color:#4ade80">F</div>
+        <div class="zone-title">Dos and don'ts</div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-lbl">✓ Do</div>
+          <div class="tip-row"><span class="tip-icon">🎯</span><span class="tip-text">Set a hard budget cap before any autonomous run — non-negotiable</span></div>
+          <div class="tip-row"><span class="tip-icon">📊</span><span class="tip-text">Reserve multi-agent for high-value breadth-first tasks — legal due diligence, competitive intel, lit review</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">✗ Don't</div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't run agents without budget caps — 15× baseline can spiral 10×+ more</span></div>
+          <div class="tip-row"><span class="tip-icon">🚫</span><span class="tip-text">Don't let failed attempts linger in context — they double the cost of a task</span></div>
+        </div>
+        <div class="card"><div class="card-lbl">Who uses this</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">Developers and enterprises automating real multi-step workflows — directly relevant to PSA2's KG7 fix-and-learn loop and codegen agent design.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">AI Model Universe — Simulator v2 · All 8 modules live · Pricing verified June 2026 · Built end to end with Guru</div>
+
+<script>
+function switchPage(name, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  // some modules size themselves off container width, which is 0 while hidden —
+  // re-render once their tab becomes visible
+  if(name==='embed' && typeof initEmbed==='function'){ resetEmbedSpace(); setTimeout(function(){
+    document.getElementById('embedInput').value='login problem'; addEmbedPoint();
+    document.getElementById('embedInput').value='authentication failure'; addEmbedPoint();
+  },50); }
+  if(name==='image' && typeof renderPatchGrid==='function'){ renderPatchGrid(); }
+}
+
+/* ============ CHAT MODEL SIMULATOR LOGIC ============ */
+
+var CHAT_MODELS = [
+  {id:'nano', name:'GPT-4.1 nano', inp:0.10, out:0.40, speed:789, color:'#4ade80'},
+  {id:'mini', name:'GPT-4.1 mini', inp:0.40, out:1.60, speed:420, color:'#60a5fa'},
+  {id:'haiku', name:'Haiku 4.5', inp:1, out:5, speed:597, color:'#2dd4bf'},
+  {id:'sonnet', name:'Sonnet 4.6', inp:3, out:15, speed:280, color:'#7c6ff7'},
+  {id:'gpt55', name:'GPT-5.5', inp:5, out:30, speed:60, color:'#f87171'},
+];
+var chatState = {
+  model: CHAT_MODELS[3],
+  turns: 0,
+  sessionCost: 0,
+  sessionTokens: 0,
+  ctxUsed: 1500,
+  ctxTotal: 200000,
+  saved: 0,
+  blocks: []
+};
+
+function countTokens(text){
+  if(!text) return 0;
+  var words = text.split(/\s+/).filter(w=>w.length>0);
+  var puncts = (text.match(/[.,!?;:'"()\[\]{}\-\/\\@#$%^&*+=|<>]/g)||[]).length;
+  var nl = (text.match(/\n/g)||[]).length;
+  return Math.max(1, Math.round(words.length*1.3 + puncts*0.5 + nl*0.5));
+}
+
+function renderChips(text, containerId){
+  var c = document.getElementById(containerId);
+  c.innerHTML='';
+  if(!text) return;
+  var parts = text.split(/(\s+|[.,!?;:'"()\[\]{}])/);
+  var count=0;
+  parts.forEach(function(p){
+    if(!p || count>70) return;
+    var chip = document.createElement('span');
+    chip.className='chip';
+    if(/^\s+$/.test(p)){chip.className='chip chip-space';chip.textContent = p.includes('\n')?'\\n':'·';}
+    else if(/^[.,!?;:'"()\[\]{}]$/.test(p)){chip.className='chip chip-punct';chip.textContent=p;}
+    else{chip.className='chip chip-word';chip.textContent=p;}
+    c.appendChild(chip);
+    count++;
+  });
+}
+
+function initChatModelGrid(){
+  var g = document.getElementById('chatModelGrid');
+  g.innerHTML='';
+  CHAT_MODELS.forEach(function(m){
+    var d = document.createElement('div');
+    d.className = 'model-card' + (m.id===chatState.model.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+m.name+'</div><div class="model-price">$'+m.inp+'/$'+m.out+'</div>';
+    d.onclick = function(){ chatState.model = m; initChatModelGrid(); chatUpdate(); renderSpeedBars(); renderModelCostBars(); };
+    g.appendChild(d);
+  });
+}
+
+function chatUpdate(){
+  var text = document.getElementById('chatPrompt').value;
+  var tokens = countTokens(text);
+  var outTok = parseInt(document.getElementById('chatOutSlider').value);
+  var temp = parseInt(document.getElementById('chatTempSlider').value)/100;
+  document.getElementById('chatOutVal').textContent = outTok+' tok';
+  document.getElementById('chatTempVal').textContent = temp.toFixed(1);
+  renderChips(text,'chatChips');
+
+  var m = chatState.model;
+  var inCost = (tokens/1000000)*m.inp;
+  var outCost = (outTok/1000000)*m.out;
+  var turnCost = inCost+outCost;
+
+  document.getElementById('mInTok').textContent = tokens;
+  document.getElementById('mOutTok').textContent = outTok;
+  document.getElementById('mTurnCost').textContent = '$'+turnCost.toFixed(5);
+  document.getElementById('mTurnBreak').textContent = '$'+inCost.toFixed(5)+' in + $'+outCost.toFixed(5)+' out';
+  document.getElementById('pipeTokCount').textContent = tokens+' tokens';
+  document.getElementById('mSessCost').textContent = '$'+chatState.sessionCost.toFixed(5);
+  document.getElementById('mSessTurns').textContent = chatState.turns+' turns';
+
+  updateGauge(turnCost);
+  updateRisk();
+  updateChecklist(text);
+  renderTokCostInfo();
+}
+
+function renderTokCostInfo(){
+  var m = chatState.model;
+  var el = document.getElementById('tokCostInfo');
+  el.innerHTML = '1 input token ≈ $'+(m.inp/1000000).toFixed(7)+' ('+m.name+')<br>'
+    + '1 output token ≈ $'+(m.out/1000000).toFixed(7)+' ('+m.name+')<br>'
+    + 'Output costs '+(m.out/m.inp).toFixed(1)+'× more than input<br>'
+    + '1000 word essay ≈ 1300 tokens<br>Full COBOL file ≈ 8000+ tokens';
+}
+
+function renderSpeedBars(){
+  var el = document.getElementById('speedBars');
+  el.innerHTML='';
+  var max = Math.max(...CHAT_MODELS.map(m=>m.speed));
+  CHAT_MODELS.forEach(function(m){
+    var pct = Math.round((m.speed/max)*100);
+    var sel = m.id===chatState.model.id;
+    el.innerHTML += '<div class="speed-bar-row"><span class="speed-lbl" style="'+(sel?'color:#fff;font-weight:700':'')+'">'+m.name+'</span><div class="speed-track"><div class="speed-fill" style="width:'+pct+'%;background:'+m.color+(sel?'':'80')+'"></div></div><span class="speed-val" style="color:'+m.color+'">'+m.speed+'/s</span></div>';
+  });
+}
+
+function renderModelCostBars(){
+  var prompt = document.getElementById('chatPrompt').value;
+  var tokens = countTokens(prompt);
+  var outTok = parseInt(document.getElementById('chatOutSlider').value);
+  var el = document.getElementById('modelCostBars');
+  el.innerHTML='';
+  var costs = CHAT_MODELS.map(m=>({m:m,cost:(tokens/1000000)*m.inp + (outTok/1000000)*m.out}));
+  var max = Math.max(...costs.map(c=>c.cost));
+  costs.forEach(function(c){
+    var pct = Math.max(4, Math.round((c.cost/max)*100));
+    var sel = c.m.id===chatState.model.id;
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl" style="'+(sel?'color:#fff;font-weight:700':'')+'">'+c.m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+c.m.color+(sel?'':'90')+'"></div></div><span class="bar-v" style="color:'+c.m.color+'">$'+c.cost.toFixed(5)+'</span></div>';
+  });
+}
+
+function updateGauge(turnCost){
+  document.getElementById('gaugeVal').textContent = '$'+turnCost.toFixed(5);
+  var maxCost = 0.05;
+  var pct = Math.min(turnCost/maxCost, 1);
+  var angle = -90 + pct*180;
+  document.getElementById('gaugeNeedle').setAttribute('transform','rotate('+angle+' 70 75)');
+}
+
+/* CONTEXT TANK */
+function renderTank(){
+  var blocksEl = document.getElementById('tankBlocks');
+  blocksEl.innerHTML='';
+  var totalH = 168;
+  var usedPct = Math.min(chatState.ctxUsed/chatState.ctxTotal,1);
+  chatState.blocks.forEach(function(b){
+    var h = Math.max(4, (b.tokens/chatState.ctxTotal)*totalH);
+    var div = document.createElement('div');
+    div.className='tank-block';
+    div.style.height = h+'px';
+    div.style.background = b.color;
+    div.style.color = b.textColor;
+    div.textContent = h>10 ? b.label : '';
+    blocksEl.appendChild(div);
+  });
+  var pct = Math.round(usedPct*100);
+  document.getElementById('tankPct').textContent = pct+'%';
+  document.getElementById('tankPct').style.color = pct>80?'#f87171':pct>60?'#fbbf24':'#4ade80';
+  document.getElementById('tankSub').textContent = chatState.ctxUsed.toLocaleString()+' / '+chatState.ctxTotal.toLocaleString()+' tok';
+  document.getElementById('tankEl').style.borderColor = pct>80?'#f87171':pct>60?'#fbbf24':'rgba(255,255,255,0.16)';
+
+  var banner = document.getElementById('overflowBanner');
+  if(pct>=90){ banner.classList.add('show'); }
+  else{ banner.classList.remove('show'); }
+}
+
+function sendTurn(){
+  var prompt = document.getElementById('chatPrompt').value;
+  var inTok = countTokens(prompt);
+  var outTok = parseInt(document.getElementById('chatOutSlider').value);
+  var m = chatState.model;
+  var turnCost = (inTok/1000000)*m.inp + (outTok/1000000)*m.out;
+
+  chatState.turns++;
+  chatState.sessionCost += turnCost;
+  chatState.ctxUsed += inTok + outTok;
+  chatState.sessionTokens += inTok+outTok;
+
+  chatState.blocks.push({tokens:inTok, color:'#7c6ff740', textColor:'#b3acfa', label:'IN T'+chatState.turns});
+  chatState.blocks.push({tokens:outTok, color:'#f75fd140', textColor:'#f9a8e0', label:'OUT T'+chatState.turns});
+
+  document.getElementById('mSessCost').textContent = '$'+chatState.sessionCost.toFixed(5);
+  document.getElementById('mSessTurns').textContent = chatState.turns+' turns';
+
+  renderTank();
+  flyTokens();
+  renderSessGrowth();
+  updateRace();
+
+  if(chatState.ctxUsed/chatState.ctxTotal > 0.9){
+    setTimeout(function(){
+      compactNow();
+    }, 1200);
+  }
+}
+
+function flyTokens(){
+  ['pipeConn1','pipeConn2','pipeConn3'].forEach(function(id, idx){
+    var conn = document.getElementById(id);
+    for(var i=0;i<4;i++){
+      var tok = document.createElement('div');
+      tok.className='flying-token';
+      tok.style.background = idx===0?'#7c6ff7':idx===1?'#2dd4bf':'#f75fd1';
+      var speed = Math.max(0.4, 1.6 - (chatState.model.speed/789)*1.2);
+      tok.style.animation = 'fly '+speed+'s ease-in-out '+(i*0.15)+'s';
+      conn.appendChild(tok);
+      setTimeout(function(t){ return function(){ t.remove(); }; }(tok), (speed+0.5)*1000);
+    }
+  });
+}
+
+function newSession(){
+  chatState.turns=0;
+  chatState.sessionCost=0;
+  chatState.ctxUsed=1500;
+  chatState.blocks=[{tokens:1500,color:'#5dcaa540',textColor:'#9fe1cb',label:'SYS'}];
+  document.getElementById('mSessCost').textContent='$0.00000';
+  document.getElementById('mSessTurns').textContent='0 turns';
+  renderTank();
+  renderSessGrowth();
+  updateRace();
+  var tank = document.getElementById('tankEl');
+  tank.style.transition='opacity 0.3s';
+  tank.style.opacity='0.2';
+  setTimeout(function(){tank.style.opacity='1';},300);
+}
+
+function compactNow(){
+  var keepBlocks = chatState.blocks.slice(-2);
+  var summarized = chatState.ctxUsed * 0.3;
+  chatState.ctxUsed = Math.max(1500, Math.round(summarized));
+  chatState.blocks = [{tokens:chatState.ctxUsed*0.6,color:'#5dcaa540',textColor:'#9fe1cb',label:'SYS+SUMMARY'}].concat(keepBlocks);
+  renderTank();
+}
+
+function renderSessGrowth(){
+  var el = document.getElementById('sessGrowthBars');
+  el.innerHTML='';
+  if(chatState.turns===0){ el.innerHTML='<div style="font-size:11px;color:var(--muted2)">Send a message to see this grow</div>'; return; }
+  var m = chatState.model;
+  var maxCost = chatState.sessionCost;
+  var running = 0;
+  for(var t=1;t<=chatState.turns;t++){
+    var approxIn = 800*t;
+    var approxOut = 500;
+    var cumCost = (approxIn/1000000)*m.inp*t*0.5 + (approxOut/1000000)*m.out*t;
+    running = Math.max(running, cumCost);
+  }
+  for(var t=1;t<=Math.min(chatState.turns,8);t++){
+    var pct = Math.round((t/chatState.turns)*90)+10;
+    var cost = (chatState.sessionCost/chatState.turns)*t*(1+t*0.1);
+    var color = t<=2?'#4ade80':t<=4?'#fbbf24':'#f87171';
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl">Turn '+t+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+color+'"></div></div><span class="bar-v">$'+cost.toFixed(5)+'</span></div>';
+  }
+}
+
+function updateRace(){
+  var same = chatState.sessionCost;
+  var fresh = chatState.turns>0 ? (chatState.sessionCost/chatState.turns) : 0;
+  var maxv = Math.max(same, fresh, 0.001);
+  document.getElementById('raceSame').style.width = Math.max(5,(same/maxv)*100)+'%';
+  document.getElementById('raceFresh').style.width = Math.max(5,(fresh/maxv)*100)+'%';
+  document.getElementById('raceSameVal').textContent = '$'+same.toFixed(5);
+  document.getElementById('raceFreshVal').textContent = '$'+fresh.toFixed(5);
+  if(chatState.turns>1){
+    var savings = same-fresh;
+    document.getElementById('raceAnno').textContent = 'After '+chatState.turns+' turns: fresh sessions would cost $'+fresh.toFixed(5)+' per message vs $'+(same/chatState.turns).toFixed(5)+' average in this growing session. You could save ~$'+savings.toFixed(5)+' by resetting.';
+  }
+}
+
+/* U-CURVE */
+function renderUcurve(){
+  var el = document.getElementById('ucurve');
+  el.innerHTML='';
+  var heights = [90,75,55,35,22,18,22,35,55,90];
+  heights.forEach(function(h){
+    var color = h>70?'#4ade80':h>45?'#fbbf24':h>25?'#fb923c':'#f87171';
+    el.innerHTML += '<div class="ucurve-bar" style="height:'+h+'%;background:'+color+'"></div>';
+  });
+}
+
+/* HALLUCINATION */
+function updateRisk(){
+  var clarity = parseInt(document.getElementById('clarSlider').value);
+  document.getElementById('clarVal').textContent = clarity+'%';
+  var temp = parseInt(document.getElementById('chatTempSlider').value)/100;
+  var ctxPct = Math.round((chatState.ctxUsed/chatState.ctxTotal)*100);
+  document.getElementById('ctxFillSlider').value = ctxPct;
+  document.getElementById('ctxFillVal').textContent = ctxPct+'%';
+
+  var risk = (100-clarity)*0.4 + temp*100*0.4 + ctxPct*0.2;
+  risk = Math.min(95, Math.max(2, Math.round(risk)));
+
+  var ring = document.getElementById('riskRing');
+  var pctEl = document.getElementById('riskPctVal');
+  var lblEl = ring.querySelector('.risk-lbl');
+  var color = risk<25?'#4ade80':risk<55?'#fbbf24':'#f87171';
+  var label = risk<25?'low':risk<55?'medium':'high';
+  ring.style.borderColor = color;
+  pctEl.style.color = color;
+  pctEl.textContent = risk+'%';
+  lblEl.style.color = color;
+  lblEl.textContent = label;
+
+  renderHallucChat(risk);
+}
+
+function renderHallucChat(risk){
+  var el = document.getElementById('hallucChat');
+  if(risk>50){
+    el.innerHTML = '<div class="chat-msg msg-u">When did Suvai Foods IPO?</div>'
+      + '<div class="chat-msg msg-a">Suvai Foods <span class="halluc" title="HALLUCINATION: never happened">went public on BSE in March 2024</span> at <span class="halluc" title="HALLUCINATION: invented price">₹340/share</span>.</div>'
+      + '<div style="font-size:10px;color:var(--muted2);margin-top:4px">↑ hover red text · high risk = model fills gaps with confident guesses</div>';
+  } else {
+    el.innerHTML = '<div class="chat-msg msg-u">What is a Python decorator?</div>'
+      + '<div class="chat-msg msg-a" style="color:#9ae6b4">A decorator wraps a function to add behavior. <code style="background:rgba(74,222,128,0.15);padding:1px 4px;border-radius:3px">@login_required</code> is a common example.</div>'
+      + '<div style="font-size:10px;color:var(--muted2);margin-top:4px">↑ known fact, low risk = no hallucination</div>';
+  }
+}
+
+function renderGroundingFixes(){
+  var el = document.getElementById('groundingFixes');
+  var fixes = [
+    {icon:'📄', text:'Paste ground truth, "answer only from this"', save:'−60% risk', action:function(){document.getElementById('clarSlider').value=95;updateRisk();}},
+    {icon:'🌡', text:'Set temperature to 0', save:'−35% risk', action:function(){document.getElementById('chatTempSlider').value=0;chatUpdate();}},
+    {icon:'🎯', text:'Add "say I do not know if unsure"', save:'−20% risk', action:function(){document.getElementById('clarSlider').value=Math.min(100,parseInt(document.getElementById('clarSlider').value)+15);updateRisk();}},
+    {icon:'🔄', text:'Start fresh context', save:'−15% risk', action:function(){newSession();}},
+  ];
+  el.innerHTML='';
+  fixes.forEach(function(f,i){
+    var row = document.createElement('div');
+    row.className='tip-row';
+    row.style.cursor='pointer';
+    row.innerHTML = '<span class="tip-icon">'+f.icon+'</span><span class="tip-text">'+f.text+'</span><span class="tip-save" style="background:rgba(74,222,128,0.15);color:#4ade80">'+f.save+'</span>';
+    row.onclick = f.action;
+    el.appendChild(row);
+  });
+}
+
+/* QUALITY CHECKLIST */
+function updateChecklist(text){
+  text = text||'';
+  var checks = [
+    {label:'Role defined', test: /you are|act as/i.test(text)},
+    {label:'Specific detail given', test: /line \d|error|keyerror|specific/i.test(text)},
+    {label:'Constraint added', test: /without|only|don't|do not|must not/i.test(text)},
+    {label:'Output format specified', test: /bullet|format|json|list|reply in/i.test(text)},
+    {label:'Grounding / context given', test: /context|based on|according to|here is/i.test(text)},
+    {label:'Step-by-step requested', test: /step by step|step-by-step|think through/i.test(text)},
+    {label:'Confidence/source asked', test: /confidence|source|cite|sure/i.test(text)},
+  ];
+  var score = checks.filter(c=>c.test).length;
+  document.getElementById('qualityScore').textContent = score+'/7';
+  var color = score>=5?'#4ade80':score>=3?'#fbbf24':'#f87171';
+  document.getElementById('qualityRing').style.borderColor=color;
+  document.getElementById('qualityScore').style.color=color;
+  document.getElementById('qualityLabel').style.color=color;
+  document.getElementById('qualityLabel').textContent = score>=5?'Good prompt':score>=3?'Needs work':'Weak prompt';
+
+  var el = document.getElementById('checklistItems');
+  el.innerHTML='';
+  checks.forEach(function(c){
+    el.innerHTML += '<div class="checklist-item"><div class="ck-icon '+(c.test?'ck-ok':'ck-no')+'">'+(c.test?'✓':'✗')+'</div>'+c.label+'</div>';
+  });
+}
+
+/* CONTEXT ACTIONS */
+function renderContextActions(){
+  var el = document.getElementById('contextActions');
+  var actions = [
+    {icon:'📋', text:'RAG: paste only 3 relevant lines', save:0.8, label:'−80% tokens'},
+    {icon:'⚡', text:'New session + CONTEXT.md', save:0.7, label:'−70% cost'},
+    {icon:'🗜', text:'Run /compact at 60%', save:0.4, label:'free 40%'},
+    {icon:'📉', text:'Cap output to 300 tokens', save:0.4, label:'−40% cost'},
+    {icon:'⬇', text:'Switch to Haiku for Q&A', save:0.75, label:'−75% cost'},
+    {icon:'💾', text:'Use prompt caching', save:0.9, label:'−90% input'},
+  ];
+  el.innerHTML='';
+  actions.forEach(function(a){
+    var row = document.createElement('div');
+    row.className='tip-row';
+    row.style.cursor='pointer';
+    row.innerHTML = '<span class="tip-icon">'+a.icon+'</span><span class="tip-text">'+a.text+'</span><span class="tip-save" style="background:rgba(74,222,128,0.15);color:#4ade80">'+a.label+'</span>';
+    row.onclick = function(){
+      var currentCost = Math.max(chatState.sessionCost, 0.005);
+      var savedAmt = currentCost * a.save;
+      chatState.saved += savedAmt;
+      document.getElementById('savedTotal').textContent = '$'+chatState.saved.toFixed(4);
+      row.style.background='rgba(74,222,128,0.08)';
+      setTimeout(function(){row.style.background='';},600);
+    };
+    el.appendChild(row);
+  });
+}
+
+function renderDosDonts(){
+  var el = document.getElementById('dosDontsFeed');
+  var ctxPct = (chatState.ctxUsed/chatState.ctxTotal)*100;
+  var items = [
+    {ok:true, text:'Fresh session per task → up to 70% daily saving'},
+    {ok:true, text:'Key instructions at START + END beats lost-in-the-middle'},
+    {ok:true, text:'Batch non-urgent API calls → 50% off'},
+    {ok:false, text:'Do not paste full files — relevant lines give same result'},
+    {ok:false, text:'Do not use GPT-5.5 for simple Q&A (50× more expensive)'},
+    {ok:false, text: ctxPct>70 ? 'Context at '+Math.round(ctxPct)+'% — compact now, this is live!' : 'Do not ignore 80% context warning — silent quality killer'},
+  ];
+  el.innerHTML='';
+  items.forEach(function(it){
+    el.innerHTML += '<div class="tip-row"><span style="color:'+(it.ok?'#4ade80':'#f87171')+';font-weight:700;flex-shrink:0">'+(it.ok?'✓':'✗')+'</span><span class="tip-text">'+it.text+'</span></div>';
+  });
+}
+
+function renderDecisionRow(){
+  var el = document.getElementById('decisionRow');
+  var picks = [
+    {task:'Simple Q&A', model:'Haiku / nano', color:'#4ade80'},
+    {task:'Coding', model:'Sonnet 4.6', color:'#7c6ff7'},
+    {task:'Hard reasoning', model:'o3 / Deep Think', color:'#fbbf24'},
+    {task:'Long document', model:'Gemini 1M / GPT-4.1', color:'#60a5fa'},
+    {task:'Deep research', model:'Multi-agent', color:'#f87171'},
+  ];
+  el.innerHTML='';
+  picks.forEach(function(p){
+    el.innerHTML += '<div class="decision-card"><div class="decision-task">'+p.task+'</div><div class="decision-model" style="color:'+p.color+'">'+p.model+'</div></div>';
+  });
+}
+
+/* ======================================================================
+   IMAGE MODULE
+   ====================================================================== */
+var IMG_SIZES = [
+  {id:'512', name:'512×512', w:512, h:512},
+  {id:'1024', name:'1024×1024', w:1024, h:1024},
+  {id:'1024x1792', name:'1024×1792', w:1024, h:1792},
+  {id:'2048', name:'2048×2048', w:2048, h:2048},
+];
+var IMG_MODELS = [
+  {id:'flux', name:'FLUX', perImg:0.025, color:'#4ade80'},
+  {id:'gptimg', name:'GPT Image', perMTok:8, color:'#f75fd1', usesTok:true},
+  {id:'imagen', name:'Imagen', perImg:0.04, color:'#60a5fa'},
+];
+var imgState = { size: IMG_SIZES[1], model: IMG_MODELS[0] };
+
+function initImgGrids(){
+  var sg = document.getElementById('imgSizeGrid');
+  sg.innerHTML='';
+  IMG_SIZES.forEach(function(s){
+    var d = document.createElement('div');
+    d.className='model-card'+(s.id===imgState.size.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+s.name+'</div>';
+    d.onclick = function(){ imgState.size=s; initImgGrids(); renderPatchGrid(); imgUpdateCost(); };
+    sg.appendChild(d);
+  });
+  var mg = document.getElementById('imgModelGrid');
+  mg.innerHTML='';
+  IMG_MODELS.forEach(function(m){
+    var d = document.createElement('div');
+    d.className='model-card'+(m.id===imgState.model.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+m.name+'</div><div class="model-price">'+(m.usesTok?'$'+m.perMTok+'/1M tok':'$'+m.perImg+'/img')+'</div>';
+    d.onclick = function(){ imgState.model=m; initImgGrids(); imgUpdateCost(); renderImgModelCostBars(); };
+    mg.appendChild(d);
+  });
+}
+
+function renderPatchGrid(){
+  var w = imgState.size.w, h = imgState.size.h;
+  var cols = Math.ceil(w/32), rows = Math.ceil(h/32);
+  var maxDim = 200;
+  var scale = Math.min(maxDim/cols, maxDim/rows, 14);
+  var canvas = document.getElementById('patchCanvas');
+  canvas.style.width = (cols*scale)+'px';
+  canvas.style.height = (rows*scale)+'px';
+  var grid = document.getElementById('patchGrid');
+  grid.style.gridTemplateColumns = 'repeat('+cols+',1fr)';
+  grid.style.gridTemplateRows = 'repeat('+rows+',1fr)';
+  grid.innerHTML='';
+  var total = cols*rows;
+  var cap = 400;
+  for(var i=0;i<Math.min(total,cap);i++){
+    var cell = document.createElement('div');
+    cell.className='patch-cell';
+    grid.appendChild(cell);
+  }
+  document.getElementById('patchGridDim').textContent = cols+' × '+rows;
+  document.getElementById('patchTokCount').textContent = total.toLocaleString()+' tokens';
+  setTimeout(function(){
+    var cells = grid.querySelectorAll('.patch-cell');
+    cells.forEach(function(c,idx){ setTimeout(function(){ c.classList.add('lit'); }, idx*2); });
+  }, 50);
+}
+
+function imgUpdateCost(){
+  var w=imgState.size.w, h=imgState.size.h;
+  var patchTok = Math.ceil(w/32)*Math.ceil(h/32);
+  var promptText = document.getElementById('imgPrompt').value;
+  var promptTok = countTokens(promptText);
+  var el = document.getElementById('imgCostBreak');
+  var m = imgState.model;
+  var imgCost, breakdown;
+  if(m.usesTok){
+    imgCost = (patchTok/1000000)*m.perMTok;
+    breakdown = [
+      {lbl:'Prompt text tokens', val: promptTok+' tok'},
+      {lbl:'Image vision tokens', val: patchTok.toLocaleString()+' tok'},
+      {lbl:'Vision token cost', val: '$'+imgCost.toFixed(5)},
+    ];
+  } else {
+    imgCost = m.perImg;
+    breakdown = [
+      {lbl:'Prompt text tokens', val: promptTok+' tok (billed separately)'},
+      {lbl:'Image vision tokens', val: patchTok.toLocaleString()+' (flat per-image pricing)'},
+      {lbl:'Flat per-image rate', val: '$'+imgCost.toFixed(4)},
+    ];
+  }
+  el.innerHTML='';
+  breakdown.forEach(function(b){
+    el.innerHTML += '<div class="mini-stat-row"><span class="mini-stat-lbl">'+b.lbl+'</span><span class="mini-stat-val" style="color:#f9a8e0">'+b.val+'</span></div>';
+  });
+  document.getElementById('imgTotalCost').textContent = '$'+imgCost.toFixed(4);
+}
+
+function renderImgModelCostBars(){
+  var w=imgState.size.w, h=imgState.size.h;
+  var patchTok = Math.ceil(w/32)*Math.ceil(h/32);
+  var el = document.getElementById('imgModelCostBars');
+  el.innerHTML='';
+  var costs = IMG_MODELS.map(function(m){
+    var c = m.usesTok ? (patchTok/1000000)*m.perMTok : m.perImg;
+    return {m:m, cost:c};
+  });
+  var max = Math.max(...costs.map(c=>c.cost));
+  costs.forEach(function(c){
+    var pct = Math.max(4, Math.round((c.cost/max)*100));
+    var sel = c.m.id===imgState.model.id;
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl" style="'+(sel?'color:#fff;font-weight:700':'')+'">'+c.m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+c.m.color+(sel?'':'90')+'"></div></div><span class="bar-v" style="color:'+c.m.color+'">$'+c.cost.toFixed(4)+'</span></div>';
+  });
+}
+
+function renderDenoiseStrip(){
+  var strip = document.getElementById('denoiseStrip');
+  strip.innerHTML='';
+  var steps = ['100% noise','75% noise','50% noise','25% noise','Final'];
+  steps.forEach(function(lbl,i){
+    var frame = document.createElement('div');
+    frame.className='denoise-frame';
+    frame.id='denoiseF'+i;
+    var noiseOpacity = 1 - (i/(steps.length-1));
+    frame.innerHTML = '<div class="noise-layer" style="background:repeating-linear-gradient(45deg,rgba(255,255,255,'+(0.05+noiseOpacity*0.3)+') 0,rgba(255,255,255,0.02) 2px,transparent 2px,transparent 4px),linear-gradient(135deg,#2a1f3d,#3d1f33,#1f2a3d);opacity:1"></div><div class="denoise-lbl">'+lbl+'</div>';
+    strip.appendChild(frame);
+  });
+}
+
+function generateImage(){
+  var status = document.getElementById('genStatusTxt');
+  status.textContent = 'Denoising...';
+  var frames = document.querySelectorAll('.denoise-frame');
+  frames.forEach(function(f,i){
+    setTimeout(function(){
+      f.style.transition='transform 0.3s';
+      f.style.transform='scale(1.08)';
+      setTimeout(function(){ f.style.transform='scale(1)'; },300);
+      var noiseLayer = f.querySelector('.noise-layer');
+      var clearness = i/(frames.length-1);
+      noiseLayer.style.filter = 'blur('+(8-clearness*8)+'px) saturate('+(0.3+clearness*1.2)+')';
+      if(i===frames.length-1){ status.textContent='Done — image generated'; }
+    }, i*450);
+  });
+}
+
+function renderImgFailureModes(){
+  var el = document.getElementById('imgFailureModes');
+  var fails = [
+    {icon:'🔤', text:'Text rendering — letters often garbled or misspelled inside images'},
+    {icon:'✋', text:'Hands — extra/missing fingers still common across most models'},
+    {icon:'🎯', text:'Fine control — exact object placement/count is unreliable'},
+    {icon:'©', text:'Copyright/licensing ambiguity on outputs resembling existing styles'},
+  ];
+  el.innerHTML='';
+  fails.forEach(function(f){
+    el.innerHTML += '<div class="tip-row"><span class="tip-icon">'+f.icon+'</span><span class="tip-text">'+f.text+'</span></div>';
+  });
+}
+
+function initImage(){
+  initImgGrids();
+  renderPatchGrid();
+  imgUpdateCost();
+  renderImgModelCostBars();
+  renderDenoiseStrip();
+  renderImgFailureModes();
+  document.getElementById('imgPrompt').addEventListener('input', imgUpdateCost);
+}
+
+/* ======================================================================
+   VIDEO MODULE
+   ====================================================================== */
+var VID_RES = [
+  {id:'720p', name:'720p', mult:1},
+  {id:'1080p', name:'1080p', mult:1.6},
+  {id:'4k', name:'4K', mult:3.2},
+];
+var VID_MODELS = [
+  {id:'veo', name:'Veo 3.1', perSec:0.35, color:'#ff8a4c'},
+  {id:'kling', name:'Kling 3.0', perSec:0.18, color:'#4ade80'},
+  {id:'runway', name:'Runway Gen-4.5', perSec:0.28, color:'#60a5fa'},
+];
+var vidState = { res: VID_RES[1], model: VID_MODELS[0] };
+
+function initVidGrids(){
+  var rg = document.getElementById('vidResGrid');
+  rg.innerHTML='';
+  VID_RES.forEach(function(r){
+    var d = document.createElement('div');
+    d.className='model-card'+(r.id===vidState.res.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+r.name+'</div>';
+    d.onclick = function(){ vidState.res=r; initVidGrids(); vidUpdate(); };
+    rg.appendChild(d);
+  });
+  var mg = document.getElementById('vidModelGrid');
+  mg.innerHTML='';
+  VID_MODELS.forEach(function(m){
+    var d = document.createElement('div');
+    d.className='model-card'+(m.id===vidState.model.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+m.name+'</div><div class="model-price">$'+m.perSec+'/sec</div>';
+    d.onclick = function(){ vidState.model=m; initVidGrids(); vidUpdate(); renderVidModelCostBars(); };
+    mg.appendChild(d);
+  });
+}
+
+function vidUpdate(){
+  var dur = parseInt(document.getElementById('vidDurSlider').value);
+  document.getElementById('vidDurVal').textContent = dur+'s';
+  var m = vidState.model, r = vidState.res;
+  var cost = dur * m.perSec * r.mult;
+  document.getElementById('vidLiveCost').textContent = '$'+cost.toFixed(2);
+  document.getElementById('vidRateNote').textContent = m.name+' at '+r.name+' ≈ $'+(m.perSec*r.mult).toFixed(3)+'/sec × '+dur+'s = $'+cost.toFixed(2);
+  renderCoherenceTrack(dur);
+  renderVidModelCostBars();
+  document.getElementById('vidFrameCount').textContent = (dur*24)+' frames (24fps)';
+  var fps=24, w=r.id==='4k'?3840:r.id==='1080p'?1920:1280, h=r.id==='4k'?2160:r.id==='1080p'?1080:720;
+  var patchesPerFrame = Math.ceil(w/32)*Math.ceil(h/32);
+  document.getElementById('vidPatchCount').textContent = (patchesPerFrame*dur*fps).toLocaleString();
+}
+
+function renderCoherenceTrack(dur){
+  var el = document.getElementById('coherenceTrack');
+  el.innerHTML='';
+  var steps = 14;
+  for(var i=0;i<steps;i++){
+    var t = (i/(steps-1))*dur;
+    var decay = Math.max(15, 100 - Math.pow(t/12,1.8)*70);
+    var color = decay>75?'#4ade80':decay>50?'#fbbf24':decay>30?'#fb923c':'#f87171';
+    el.innerHTML += '<div class="coherence-bar" style="height:'+decay+'%;background:'+color+'"></div>';
+  }
+  document.getElementById('coherenceMidLbl').textContent = (dur/2).toFixed(0)+'s';
+  if(dur<=8){
+    document.getElementById('coherenceAnno').textContent = 'At '+dur+'s, coherence stays strong throughout — well within reliable single-shot range.';
+  } else {
+    document.getElementById('coherenceAnno').textContent = 'At '+dur+'s, expect visible drift in faces, hands, or physics past the 10–12s mark without manual keyframing.';
+  }
+}
+
+function renderVidFrameStrip(){
+  var strip = document.getElementById('vidFrameStrip');
+  strip.innerHTML='';
+  for(var i=0;i<6;i++){
+    var frame = document.createElement('div');
+    frame.className='denoise-frame';
+    frame.innerHTML = '<div class="noise-layer" style="background:linear-gradient(135deg,#3d2a1f,#1f2a3d);opacity:0.7"></div><div class="denoise-lbl">f'+(i*4)+'</div>';
+    strip.appendChild(frame);
+  }
+}
+
+function renderVidModelCostBars(){
+  var dur = parseInt(document.getElementById('vidDurSlider').value);
+  var r = vidState.res;
+  var el = document.getElementById('vidModelCostBars');
+  el.innerHTML='';
+  var costs = VID_MODELS.map(m=>({m:m, cost: dur*m.perSec*r.mult}));
+  var max = Math.max(...costs.map(c=>c.cost));
+  costs.forEach(function(c){
+    var pct = Math.max(4, Math.round((c.cost/max)*100));
+    var sel = c.m.id===vidState.model.id;
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl" style="'+(sel?'color:#fff;font-weight:700':'')+'">'+c.m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+c.m.color+(sel?'':'90')+'"></div></div><span class="bar-v" style="color:'+c.m.color+'">$'+c.cost.toFixed(2)+'</span></div>';
+  });
+}
+
+function renderVideo(){
+  var dur = parseInt(document.getElementById('vidDurSlider').value);
+  var frames = document.querySelectorAll('#vidFrameStrip .denoise-frame');
+  var m = vidState.model;
+  var perFrameDelay = Math.max(150, 900 - m.perSec*1000);
+  frames.forEach(function(f,i){
+    setTimeout(function(){
+      f.style.transition='transform 0.25s, box-shadow 0.25s';
+      f.style.boxShadow='0 0 14px '+m.color+'80';
+      f.style.transform='scale(1.06)';
+      setTimeout(function(){ f.style.transform='scale(1)'; f.style.boxShadow='none'; },250);
+    }, i*200);
+  });
+  var liveCostEl = document.getElementById('vidLiveCost');
+  var total = dur*m.perSec*vidState.res.mult;
+  var ticks=20, current=0;
+  var interval = setInterval(function(){
+    current++;
+    liveCostEl.textContent = '$'+((total/ticks)*current).toFixed(2);
+    liveCostEl.style.color = '#ff8a4c';
+    if(current>=ticks){ clearInterval(interval); liveCostEl.textContent='$'+total.toFixed(2); }
+  }, 60);
+}
+
+function initVideo(){
+  initVidGrids();
+  renderVidFrameStrip();
+  vidUpdate();
+  document.getElementById('vidPrompt').addEventListener('input', function(){});
+  document.getElementById('vidDurSlider').addEventListener('input', vidUpdate);
+}
+
+/* ======================================================================
+   VOICE MODULE
+   ====================================================================== */
+var VOICE_MODES = ['tts','stt','clone'];
+var voiceState = { mode:'tts', text:'Vanakkam! Welcome to Suvai Foods — your order is on the way.' };
+var VOICE_MODELS_TTS = [
+  {id:'flash', name:'ElevenLabs Flash v2.5', perChar:0.00003, color:'#2dd4bf'},
+  {id:'v3', name:'ElevenLabs v3 (expressive)', perChar:0.00012, color:'#7c6ff7'},
+  {id:'sarvam', name:'Sarvam (Indian langs)', perChar:0.00002, color:'#fbbf24'},
+];
+var VOICE_MODELS_STT = [
+  {id:'whisper', name:'OpenAI Whisper', perSec:0.0001, color:'#4ade80'},
+  {id:'scribe', name:'ElevenLabs Scribe v2', perSec:0.00015, color:'#60a5fa'},
+];
+
+function setVoiceMode(mode){
+  voiceState.mode = mode;
+  renderVoiceModeSwitch();
+  renderVoiceModeBody();
+  voiceUpdateCost();
+}
+
+function renderVoiceModeSwitch(){
+  var el = document.getElementById('voiceModeSwitch');
+  var labels = {tts:'🔊 TTS — text to speech', stt:'📝 STT — speech to text', clone:'🎭 Voice cloning'};
+  el.innerHTML='';
+  VOICE_MODES.forEach(function(m){
+    var d = document.createElement('div');
+    d.className = 'mode-btn'+(m===voiceState.mode?' sel':'');
+    d.textContent = labels[m];
+    d.onclick = function(){ setVoiceMode(m); };
+    el.appendChild(d);
+  });
+}
+
+function renderVoiceModeBody(){
+  var el = document.getElementById('voiceModeBody');
+  if(voiceState.mode==='tts'){
+    el.innerHTML = '<div class="card-lbl" style="margin-top:6px">Text to convert</div>'
+      + '<textarea class="prompt-area" id="voiceText" style="min-height:60px">'+voiceState.text+'</textarea>'
+      + '<div class="anim-tag">Billed per character · ElevenLabs charges 1 credit per character</div>';
+    document.getElementById('waveformLbl').textContent='Speech waveform (TTS output)';
+    document.getElementById('voiceBillingSub').textContent='Character-based billing for TTS';
+  } else if(voiceState.mode==='stt'){
+    el.innerHTML = '<div class="card-lbl" style="margin-top:6px">Audio clip length (simulated)</div>'
+      + '<div class="slider-row"><span class="slider-lbl">Duration</span><input type="range" id="sttDurSlider" min="5" max="180" value="30" oninput="voiceUpdateCost()"><span class="slider-val" id="sttDurVal">30s</span></div>'
+      + '<div class="anim-tag">Billed per second of audio · processes at 20–50× real-time speed</div>';
+    document.getElementById('waveformLbl').textContent='Input audio waveform (being transcribed)';
+    document.getElementById('voiceBillingSub').textContent='Second-based billing for STT';
+  } else {
+    el.innerHTML = '<div class="card-lbl" style="margin-top:6px">Cloned voice — text to speak</div>'
+      + '<textarea class="prompt-area" id="voiceText" style="min-height:60px">'+voiceState.text+'</textarea>'
+      + '<div class="anno" style="background:rgba(248,113,113,0.08);border-color:#f87171;margin-top:8px">Voice cloning requires explicit consent verification from most providers before use.</div>';
+    document.getElementById('waveformLbl').textContent='Cloned voice waveform';
+    document.getElementById('voiceBillingSub').textContent='Character-based, same as TTS + one-time cloning setup';
+  }
+  var ta = document.getElementById('voiceText');
+  if(ta) ta.addEventListener('input', function(){ voiceState.text=ta.value; voiceUpdateCost(); });
+  var sd = document.getElementById('sttDurSlider');
+  if(sd) sd.addEventListener('input', voiceUpdateCost);
+}
+
+function renderWaveform(animate){
+  var el = document.getElementById('waveformBars');
+  el.innerHTML='';
+  var n = 60;
+  var bars=[];
+  for(var i=0;i<n;i++){
+    var h = 8 + Math.random()*45 + Math.sin(i/4)*15;
+    h = Math.max(4, Math.min(58,h));
+    var bar = document.createElement('div');
+    bar.className='wave-bar';
+    bar.style.height = animate? '4px' : h+'px';
+    bar.style.background = voiceState.mode==='stt' ? '#60a5fa' : voiceState.mode==='clone' ? '#f87171' : '#2dd4bf';
+    el.appendChild(bar);
+    bars.push({el:bar, target:h});
+  }
+  if(animate){
+    bars.forEach(function(b,i){
+      setTimeout(function(){ b.el.style.height=b.target+'px'; }, i*8);
+    });
+  }
+}
+
+function voiceUpdateCost(){
+  var charCount = 0, seconds = 0, cost = 0;
+  if(voiceState.mode==='stt'){
+    seconds = parseInt(document.getElementById('sttDurSlider')?document.getElementById('sttDurSlider').value:30);
+    document.getElementById('sttDurVal') && (document.getElementById('sttDurVal').textContent = seconds+'s');
+    var m = VOICE_MODELS_STT[0];
+    cost = seconds * m.perSec;
+    document.getElementById('vCharsLbl').textContent = 'Audio seconds';
+    document.getElementById('vChars').textContent = seconds+'s';
+    document.getElementById('vSeconds').textContent = (seconds/30).toFixed(1)+'x realtime';
+  } else {
+    var text = voiceState.text || '';
+    charCount = text.length;
+    var m2 = voiceState.mode==='clone' ? VOICE_MODELS_TTS[1] : VOICE_MODELS_TTS[0];
+    cost = charCount * m2.perChar;
+    seconds = Math.round(charCount/14);
+    document.getElementById('vCharsLbl').textContent = 'Characters';
+    document.getElementById('vChars').textContent = charCount;
+    document.getElementById('vSeconds').textContent = seconds+'s';
+  }
+  document.getElementById('vCost').textContent = '$'+cost.toFixed(5);
+  renderVoiceModelCostBars();
+}
+
+function renderVoiceModelCostBars(){
+  var el = document.getElementById('voiceModelCostBars');
+  el.innerHTML='';
+  var charCount = (voiceState.text||'').length || 50;
+  var seconds = parseInt(document.getElementById('sttDurSlider')?document.getElementById('sttDurSlider').value:30);
+  var list = voiceState.mode==='stt' ? VOICE_MODELS_STT.map(m=>({m:m,cost:seconds*m.perSec})) : VOICE_MODELS_TTS.map(m=>({m:m,cost:charCount*m.perChar}));
+  var max = Math.max(...list.map(c=>c.cost), 0.0001);
+  list.forEach(function(c){
+    var pct = Math.max(4, Math.round((c.cost/max)*100));
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl">'+c.m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+c.m.color+'"></div></div><span class="bar-v" style="color:'+c.m.color+'">$'+c.cost.toFixed(5)+'</span></div>';
+  });
+}
+
+function playVoice(){
+  var status = document.getElementById('voiceStatusTxt');
+  renderWaveform(true);
+  if(voiceState.mode==='tts'){
+    status.textContent = 'Streaming... (~75ms to first audio)';
+    setTimeout(function(){ status.textContent='Done — played'; }, 900);
+  } else if(voiceState.mode==='stt'){
+    status.textContent = 'Transcribing...';
+    setTimeout(function(){ status.textContent='Done — transcript ready'; }, 700);
+  } else {
+    status.textContent = 'Generating in cloned voice...';
+    setTimeout(function(){ status.textContent='Done — played'; }, 900);
+  }
+}
+
+function initVoice(){
+  renderVoiceModeSwitch();
+  renderVoiceModeBody();
+  renderWaveform(false);
+  voiceUpdateCost();
+}
+
+/* ======================================================================
+   CODE MODULE
+   ====================================================================== */
+var codeState = { mode:'ask', files:{}, loopRunning:false, loopCount:0 };
+var CODE_FILES = [
+  {id:'routes', name:'routes.py', tok:1800},
+  {id:'models', name:'models.py', tok:2400},
+  {id:'auth', name:'auth_deps.py', tok:1100},
+  {id:'cobol1', name:'ADDR-FMT.cpb', tok:8200},
+  {id:'cobol2', name:'ADDR-VAL.cpb', tok:7600},
+  {id:'adapter', name:'EisAdapter.java', tok:3100},
+];
+var CODE_MODELS = [
+  {id:'haiku', name:'Haiku 4.5', inp:1, out:5, color:'#2dd4bf'},
+  {id:'sonnet', name:'Sonnet 4.6', inp:3, out:15, color:'#7c6ff7'},
+  {id:'opus', name:'Opus 4.8', inp:5, out:25, color:'#f87171'},
+];
+var codeModel = CODE_MODELS[1];
+
+function setCodeMode(mode){
+  codeState.mode = mode;
+  document.getElementById('codeModeAsk').classList.toggle('sel', mode==='ask');
+  document.getElementById('codeModeAgent').classList.toggle('sel', mode==='agent');
+  var desc = document.getElementById('codeModeDesc');
+  if(mode==='ask'){
+    desc.innerHTML = '<strong style="color:#9ae6b4">Ask mode</strong> — read-only discovery. One request, one response. Good for understanding code before changing it. ~1× token baseline.';
+  } else {
+    desc.innerHTML = '<strong style="color:#f87171">Agent mode</strong> — autonomous read → edit → test → fix loop across files. Each iteration re-reads context. ~4× token baseline for single-file, more for multi-file bulk changes like the PIC clause migration.';
+  }
+  document.getElementById('codeMult').textContent = mode==='ask' ? '1×' : '4×';
+  codeUpdateCost();
+}
+
+function renderCodeFileList(){
+  var el = document.getElementById('codeFileList');
+  el.innerHTML='';
+  CODE_FILES.forEach(function(f){
+    var on = !!codeState.files[f.id];
+    var row = document.createElement('div');
+    row.className='tip-row';
+    row.style.cursor='pointer';
+    row.style.background = on ? 'rgba(74,222,128,0.07)' : '';
+    row.innerHTML = '<span class="tip-icon">'+(on?'✅':'⬜')+'</span><span class="tip-text">'+f.name+'</span><span class="tip-save" style="background:rgba(96,165,250,0.15);color:#60a5fa">'+f.tok.toLocaleString()+' tok</span>';
+    row.onclick = function(){ codeState.files[f.id] = !codeState.files[f.id]; renderCodeFileList(); codeUpdateCost(); };
+    el.appendChild(row);
+  });
+}
+
+function codeCtxTokens(){
+  var total = 0;
+  CODE_FILES.forEach(function(f){ if(codeState.files[f.id]) total += f.tok; });
+  return total;
+}
+
+function codeUpdateCost(){
+  var ctxTok = codeCtxTokens();
+  var mult = codeState.mode==='ask' ? 1 : 4;
+  document.getElementById('codeCtxTok').textContent = ctxTok.toLocaleString();
+  var m = codeModel;
+  var outTok = 600;
+  var cost = ((ctxTok*mult)/1000000)*m.inp + (outTok/1000000)*m.out;
+  document.getElementById('codeTurnCost').textContent = '$'+cost.toFixed(5);
+  renderCodeModelCostBars();
+}
+
+function renderCodeModelCostBars(){
+  var ctxTok = codeCtxTokens();
+  var mult = codeState.mode==='ask' ? 1 : 4;
+  var el = document.getElementById('codeModelCostBars');
+  el.innerHTML='';
+  var costs = CODE_MODELS.map(m=>({m:m, cost: ((ctxTok*mult)/1000000)*m.inp + (600/1000000)*m.out}));
+  var max = Math.max(...costs.map(c=>c.cost), 0.00001);
+  costs.forEach(function(c){
+    var pct = Math.max(4, Math.round((c.cost/max)*100));
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl">'+c.m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+c.m.color+'"></div></div><span class="bar-v" style="color:'+c.m.color+'">$'+c.cost.toFixed(5)+'</span></div>';
+  });
+}
+
+function renderCodeLoop(activeIdx){
+  var nodes = [
+    {icon:'📖', lbl:'Read files'},
+    {icon:'✏️', lbl:'Edit code'},
+    {icon:'🧪', lbl:'Run tests'},
+    {icon:'🔧', lbl:'Fix errors'},
+  ];
+  var track = document.getElementById('codeLoopTrack');
+  track.innerHTML='';
+  nodes.forEach(function(n,i){
+    if(i>0){
+      var arrow = document.createElement('div');
+      arrow.className='loop-arrow';
+      arrow.textContent='→';
+      track.appendChild(arrow);
+    }
+    var node = document.createElement('div');
+    node.className='loop-node'+(i===activeIdx?' active':'');
+    node.innerHTML = n.icon+'<br>'+n.lbl;
+    track.appendChild(node);
+  });
+  if(activeIdx===3){
+    var lastArrow = document.createElement('div');
+    lastArrow.className='loop-arrow';
+    lastArrow.textContent='↺';
+    lastArrow.style.color='#f87171';
+    track.appendChild(lastArrow);
+  }
+}
+
+function runCodeTask(){
+  if(codeState.mode==='ask'){
+    document.getElementById('codeLoopAnno').textContent = 'Ask mode is a single read-only request — no loop to run. Switch to Agent mode to see it.';
+    renderCodeLoop(-1);
+    return;
+  }
+  if(codeCtxTokens()===0){
+    document.getElementById('codeLoopAnno').textContent = 'Select at least one file in Zone B first.';
+    return;
+  }
+  codeState.loopCount++;
+  var steps = 4;
+  var totalLoops = 2;
+  var i=0;
+  document.getElementById('codeLoopAnno').textContent = 'Running... watch each step re-read the full file context.';
+  var iter = 0;
+  function step(){
+    renderCodeLoop(i%steps);
+    document.getElementById('codeLoopCount').textContent = (iter+1);
+    i++;
+    if(i%steps===0){ iter++; }
+    if(iter<totalLoops){
+      setTimeout(step, 500);
+    } else {
+      document.getElementById('codeLoopAnno').textContent = 'Loop complete after '+totalLoops+' iterations — each one re-sent the full file context, multiplying real cost.';
+    }
+  }
+  step();
+}
+
+function resetCodeTask(){
+  codeState.loopCount=0;
+  document.getElementById('codeLoopCount').textContent='0';
+  renderCodeLoop(-1);
+  document.getElementById('codeLoopAnno').textContent = 'Switch to Agent mode to watch the read → edit → test → fix loop run';
+}
+
+function initCode(){
+  renderCodeFileList();
+  setCodeMode('ask');
+  renderCodeLoop(-1);
+  codeUpdateCost();
+}
+
+/* ======================================================================
+   EMBEDDING MODULE
+   ====================================================================== */
+var EMBED_DIMS = [256, 512, 768, 1536, 3072];
+var embedState = { dimIdx:3, points:[], cost:0, tokens:0 };
+var EMBED_MODELS = [
+  {id:'small', name:'text-embedding-3-small', perMTok:0.02, color:'#4ade80'},
+  {id:'voyage', name:'Voyage', perMTok:0.06, color:'#60a5fa'},
+  {id:'gemini', name:'Gemini Embedding 2', perMTok:0.05, color:'#fbbf24'},
+  {id:'bge', name:'BGE / E5 (open-source)', perMTok:0, color:'#7c6ff7'},
+];
+var SEED_CLUSTERS = [
+  {key:'login', words:['login problem','authentication failure','password reset','sign in error'], angle:30, color:'#60a5fa'},
+  {key:'farm', words:['organic farming','cow feeding schedule','soil health','nammalvar method'], angle:150, color:'#4ade80'},
+  {key:'food', words:['suvai foods order','home cook marketplace','dish review','cook payout'], angle:270, color:'#f75fd1'},
+];
+
+function embedDimUpdate(){
+  embedState.dimIdx = parseInt(document.getElementById('embedDimSlider').value);
+  document.getElementById('embedDimVal').textContent = EMBED_DIMS[embedState.dimIdx];
+  var storagePerVec = EMBED_DIMS[embedState.dimIdx]*4; // bytes, float32
+  document.getElementById('embedStorage').textContent = ((storagePerVec*1000000)/1e9).toFixed(2)+' GB';
+}
+
+function clusterFor(text){
+  text = text.toLowerCase();
+  for(var i=0;i<SEED_CLUSTERS.length;i++){
+    var c = SEED_CLUSTERS[i];
+    for(var j=0;j<c.words.length;j++){
+      if(text.indexOf(c.words[j].split(' ')[0])>-1 || c.words[j].toLowerCase()===text) return c;
+    }
+  }
+  // fuzzy: pick cluster with most shared characters of first word
+  return null;
+}
+
+function addEmbedPoint(){
+  var input = document.getElementById('embedInput');
+  var text = input.value.trim();
+  if(!text) return;
+  var cluster = clusterFor(text);
+  var space = document.getElementById('vecSpace');
+  var w = space.clientWidth, h = space.clientHeight;
+  var cx = w/2, cy = h/2;
+  var angle, radius;
+  if(cluster){
+    angle = (cluster.angle + (Math.random()*30-15)) * Math.PI/180;
+    radius = 45 + Math.random()*35;
+  } else {
+    angle = Math.random()*Math.PI*2;
+    radius = 70 + Math.random()*40;
+  }
+  var x = cx + Math.cos(angle)*radius;
+  var y = cy + Math.sin(angle)*radius;
+  var color = cluster ? cluster.color : '#8d92a3';
+
+  var dot = document.createElement('div');
+  dot.className='vec-dot';
+  dot.style.left = (cx)+'px';
+  dot.style.top = (cy)+'px';
+  dot.style.background = color;
+  dot.style.color = color;
+  space.appendChild(dot);
+  setTimeout(function(){ dot.style.left=x+'px'; dot.style.top=y+'px'; }, 20);
+
+  var lbl = document.createElement('div');
+  lbl.className='vec-dot-lbl';
+  lbl.textContent = text.length>22? text.slice(0,22)+'…' : text;
+  lbl.style.left = x+'px';
+  lbl.style.top = y+'px';
+  setTimeout(function(){ space.appendChild(lbl); }, 600);
+
+  var tok = countTokens(text);
+  embedState.tokens += tok;
+  var m = EMBED_MODELS[0];
+  embedState.cost += (tok/1000000)*m.perMTok;
+  embedState.points.push(text);
+
+  document.getElementById('embedTokCount').textContent = embedState.tokens;
+  document.getElementById('embedCost').textContent = '$'+embedState.cost.toFixed(6);
+  document.getElementById('embedPoints').textContent = embedState.points.length;
+  renderEmbedModelCostBars();
+  input.value='';
+}
+
+function resetEmbedSpace(){
+  document.getElementById('vecSpace').innerHTML='';
+  embedState = { dimIdx: embedState.dimIdx, points:[], cost:0, tokens:0 };
+  document.getElementById('embedTokCount').textContent='0';
+  document.getElementById('embedCost').textContent='$0.000000';
+  document.getElementById('embedPoints').textContent='0';
+}
+
+function renderEmbedModelCostBars(){
+  var el = document.getElementById('embedModelCostBars');
+  el.innerHTML='';
+  var tok = Math.max(embedState.tokens, 10);
+  EMBED_MODELS.forEach(function(m){
+    var cost = (tok/1000000)*m.perMTok;
+    var max = (tok/1000000)*0.06;
+    var pct = Math.max(4, Math.round((cost/max)*100));
+    el.innerHTML += '<div class="bar-r"><span class="bar-lbl">'+m.name+'</span><div class="bar-o"><div class="bar-i" style="width:'+pct+'%;background:'+m.color+'"></div></div><span class="bar-v" style="color:'+m.color+'">$'+cost.toFixed(6)+'</span></div>';
+  });
+}
+
+function initEmbed(){
+  embedDimUpdate();
+  resetEmbedSpace();
+  // page loads on the Chat tab, so vec-space is hidden (0 width) right now —
+  // real seeding happens in switchPage() once this tab becomes visible
+}
+
+/* ======================================================================
+   REASONING MODULE
+   ====================================================================== */
+var REASON_TASKS = [
+  {id:'math', name:'🧮 Multi-step math', tokens:[180,900], ttft:[600,42000]},
+  {id:'logic', name:'🧩 Logic puzzle', tokens:[150,700], ttft:[600,28000]},
+  {id:'qa', name:'❓ Simple Q&A', tokens:[40,120], ttft:[600,3000]},
+  {id:'code', name:'🏗 Architecture decision', tokens:[300,1400], ttft:[600,65000]},
+];
+var reasonState = { task: REASON_TASKS[0], thinking:false };
+
+function initReasonGrid(){
+  var g = document.getElementById('reasonTaskGrid');
+  g.innerHTML='';
+  REASON_TASKS.forEach(function(t){
+    var d = document.createElement('div');
+    d.className='model-card'+(t.id===reasonState.task.id?' sel':'');
+    d.innerHTML = '<div class="model-name">'+t.name+'</div>';
+    d.onclick = function(){ reasonState.task=t; initReasonGrid(); };
+    g.appendChild(d);
+  });
+}
+
+function toggleReasoning(){
+  reasonState.thinking = !reasonState.thinking;
+  document.getElementById('reasonToggle').classList.toggle('on', reasonState.thinking);
+  document.getElementById('reasonToggleLbl').textContent = 'Extended thinking: '+(reasonState.thinking?'ON':'OFF');
+}
+
+var REASON_SCRATCH_LINES = [
+  'Let me break this down step by step...',
+  'First, identify what is actually being asked.',
+  'Consider the constraints: ...',
+  'Check this against an alternative approach.',
+  'That approach has an edge case — reconsidering.',
+  'Converging on the most consistent answer.',
+];
+
+function runReasoning(){
+  var t = reasonState.task;
+  var scratch = document.getElementById('reasonScratch');
+  var ttftFill = document.getElementById('ttftFill');
+  var ttftVal = document.getElementById('ttftVal');
+
+  if(!reasonState.thinking){
+    scratch.textContent = '(direct response — no visible reasoning, model answers immediately)';
+    var ttft = 580 + Math.random()*60;
+    animateTTFT(ttft);
+    renderReasonCost(t, false, ttft);
+    return;
+  }
+
+  scratch.innerHTML='';
+  var ttftTarget = t.ttft[1];
+  animateTTFT(ttftTarget);
+  REASON_SCRATCH_LINES.forEach(function(line,i){
+    setTimeout(function(){
+      var span = document.createElement('div');
+      span.className='think-tok';
+      span.textContent = '› '+line;
+      scratch.appendChild(span);
+      if(i===REASON_SCRATCH_LINES.length-1){
+        renderReasonCost(t, true, ttftTarget);
+      }
+    }, i*350);
+  });
+}
+
+function animateTTFT(targetMs){
+  var fill = document.getElementById('ttftFill');
+  var val = document.getElementById('ttftVal');
+  var maxMs = 150000;
+  var pct = Math.min(100, (targetMs/maxMs)*100);
+  fill.style.transition='width 0.8s ease';
+  fill.style.width = pct+'%';
+  fill.style.background = targetMs>20000?'#f87171':targetMs>3000?'#fbbf24':'#4ade80';
+  var start=0, steps=20;
+  var iv = setInterval(function(){
+    start++;
+    val.textContent = Math.round((targetMs/steps)*start).toLocaleString()+' ms';
+    if(start>=steps){ clearInterval(iv); val.textContent = Math.round(targetMs).toLocaleString()+' ms'; }
+  }, 40);
+}
+
+function renderReasonCost(t, thinking, ttft){
+  var el = document.getElementById('reasonCostBreak');
+  var baseTok = t.tokens[0];
+  var thinkTok = thinking ? t.tokens[1]*8 : 0;
+  var outTok = t.tokens[1];
+  var inp=5, out=8; // reasoning model rate, e.g. o3
+  var cost = (baseTok/1000000)*inp + ((outTok+thinkTok)/1000000)*out;
+  el.innerHTML='';
+  var rows = [
+    {lbl:'Input tokens', val: baseTok},
+    {lbl:'Hidden thinking tokens', val: thinking? thinkTok.toLocaleString() : '0 (thinking off)'},
+    {lbl:'Output tokens', val: outTok},
+    {lbl:'Total cost', val: '$'+cost.toFixed(5)},
+  ];
+  rows.forEach(function(r){
+    el.innerHTML += '<div class="mini-stat-row"><span class="mini-stat-lbl">'+r.lbl+'</span><span class="mini-stat-val" style="color:#fde08a">'+r.val+'</span></div>';
+  });
+}
+
+function initReasoning(){
+  initReasonGrid();
+}
+
+/* ======================================================================
+   AGENT MODULE
+   ====================================================================== */
+var agentState = { mode:'single', budgetCap:false, running:false };
+
+function setAgentMode(mode){
+  agentState.mode = mode;
+  document.getElementById('agentModeSingle').classList.toggle('sel', mode==='single');
+  document.getElementById('agentModeMulti').classList.toggle('sel', mode==='multi');
+  document.getElementById('agentSingleView').style.display = mode==='single' ? 'block' : 'none';
+  document.getElementById('agentMultiView').style.display = mode==='multi' ? 'block' : 'none';
+  document.getElementById('agentVisualTitle').textContent = mode==='single' ? 'Single agent loop' : 'Orchestrator + subagents';
+  var body = document.getElementById('agentModeBody');
+  if(mode==='single'){
+    body.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:10px">One model in a loop: reads task → calls a tool → reads result → repeats → answers. Uses <strong style="color:#fca5a5">~4×</strong> the tokens of a plain chat because every loop re-sends history.</div>';
+  } else {
+    body.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:10px">A lead agent plans and delegates to 3–5 parallel subagents, each with its own isolated context window; results synthesized in a final pass. Uses <strong style="color:#fca5a5">~15×</strong> the tokens of a plain chat. Per Anthropic, a multi-agent system with Opus as lead and Sonnet subagents outperformed single-agent Opus by 90.2% on their internal research eval.</div>';
+  }
+  resetAgentTask();
+}
+
+function renderAgentLoopTrack(activeIdx){
+  var nodes = [
+    {icon:'🧠', lbl:'Plan'},
+    {icon:'🔧', lbl:'Tool call'},
+    {icon:'📥', lbl:'Read result'},
+    {icon:'✅', lbl:'Answer'},
+  ];
+  var track = document.getElementById('agentLoopTrack');
+  track.innerHTML='';
+  nodes.forEach(function(n,i){
+    if(i>0){
+      var arrow = document.createElement('div');
+      arrow.className='loop-arrow';
+      arrow.textContent='→';
+      track.appendChild(arrow);
+    }
+    var node = document.createElement('div');
+    node.className='loop-node'+(i===activeIdx?' active':'');
+    node.innerHTML = n.icon+'<br>'+n.lbl;
+    track.appendChild(node);
+  });
+}
+
+function renderFanSubs(activeCount){
+  var row = document.getElementById('fanSubRow');
+  row.innerHTML='';
+  var names=['Sub 1','Sub 2','Sub 3','Sub 4','Sub 5'];
+  for(var i=0;i<5;i++){
+    var d = document.createElement('div');
+    d.className='fan-sub'+(i<activeCount?' live':'');
+    d.textContent = names[i];
+    row.appendChild(d);
+  }
+}
+
+function runAgentTask(){
+  if(agentState.running) return;
+  agentState.running = true;
+  var baseTok = 800;
+  document.getElementById('agentBaseTok').textContent = '~'+baseTok;
+
+  if(agentState.mode==='single'){
+    var i=0, loops=3;
+    function step(){
+      renderAgentLoopTrack(i%4);
+      i++;
+      var usedTok = baseTok * 4 * Math.min(1,(i/4)/loops);
+      document.getElementById('agentMultTok').textContent = Math.round(usedTok).toLocaleString();
+      document.getElementById('agentMultX').textContent = (usedTok/baseTok).toFixed(1)+'×';
+      document.getElementById('agentCost').textContent = '$'+((usedTok/1000000)*3*5).toFixed(4);
+      if(i < loops*4){ setTimeout(step, 380); }
+      else {
+        document.getElementById('agentMultTok').textContent = (baseTok*4).toLocaleString();
+        document.getElementById('agentMultX').textContent = '4×';
+        document.getElementById('agentCost').textContent = '$'+((baseTok*4/1000000)*3*5).toFixed(4);
+        agentState.running=false;
+      }
+    }
+    step();
+  } else {
+    renderFanSubs(0);
+    document.getElementById('fanLead').style.boxShadow = '0 0 18px rgba(248,113,113,0.5)';
+    var count=0;
+    var iv = setInterval(function(){
+      count++;
+      renderFanSubs(count);
+      var usedTok = baseTok * 15 * (count/5);
+      document.getElementById('agentMultTok').textContent = Math.round(usedTok).toLocaleString();
+      document.getElementById('agentMultX').textContent = (usedTok/baseTok).toFixed(1)+'×';
+      document.getElementById('agentCost').textContent = '$'+((usedTok/1000000)*3*5).toFixed(4);
+      if(count>=5){
+        clearInterval(iv);
+        document.getElementById('fanLead').style.boxShadow='none';
+        agentState.running=false;
+      }
+    }, 400);
+  }
+}
+
+function resetAgentTask(){
+  agentState.running=false;
+  renderAgentLoopTrack(-1);
+  renderFanSubs(0);
+  document.getElementById('agentMultTok').textContent='0';
+  document.getElementById('agentMultX').textContent='1×';
+  document.getElementById('agentCost').textContent='$0.000';
+}
+
+function toggleBudgetCap(){
+  agentState.budgetCap = !agentState.budgetCap;
+  document.getElementById('budgetCapToggle').classList.toggle('on', agentState.budgetCap);
+  document.getElementById('budgetCapLbl').textContent = 'Budget cap: '+(agentState.budgetCap?'ON ($0.50 limit)':'OFF');
+}
+
+function simulateRunaway(){
+  var track = document.getElementById('runawayTrack');
+  track.innerHTML='';
+  var steps=16;
+  var bars=[];
+  for(var i=0;i<steps;i++){
+    var bar = document.createElement('div');
+    bar.className='coherence-bar';
+    bar.style.height='4px';
+    bar.style.background='#4ade80';
+    track.appendChild(bar);
+    bars.push(bar);
+  }
+  var cap = 0.50;
+  var cumCost = 0;
+  var i=0;
+  document.getElementById('runawayStatus').textContent = 'running...';
+  var iv = setInterval(function(){
+    var increment = 0.01 * Math.pow(1.35, i);
+    cumCost += increment;
+    if(agentState.budgetCap && cumCost>=cap){
+      cumCost = cap;
+      bars[i] && (bars[i].style.background='#fbbf24');
+      bars[i] && (bars[i].style.height='100%');
+      document.getElementById('runawayCost').textContent='$'+cumCost.toFixed(3);
+      document.getElementById('runawayStatus').textContent='⛔ stopped at budget cap — circuit breaker worked';
+      document.getElementById('runawayStatus').style.color='#4ade80';
+      clearInterval(iv);
+      return;
+    }
+    var h = Math.min(100, (cumCost/2)*100);
+    if(bars[i]){
+      bars[i].style.height = Math.max(4,h)+'%';
+      bars[i].style.background = h>70?'#f87171':h>35?'#fbbf24':'#4ade80';
+    }
+    document.getElementById('runawayCost').textContent='$'+cumCost.toFixed(3);
+    i++;
+    if(i>=steps || cumCost>2){
+      document.getElementById('runawayStatus').textContent = agentState.budgetCap ? 'stopped' : '🔥 runaway — no circuit breaker, cost spiraled';
+      document.getElementById('runawayStatus').style.color = agentState.budgetCap ? '#4ade80' : '#f87171';
+      clearInterval(iv);
+    }
+  }, 260);
+}
+
+function renderFrameworkCompare(){
+  var el = document.getElementById('frameworkCompare');
+  var fw = [
+    {name:'Claude Code', tag:'Anthropic', desc:'Agentic CLI, re-reads full history per turn, 1M context, /compact + subagents.'},
+    {name:'CrewAI', tag:'Role-based', desc:'Fastest to prototype — ~20–60 lines to first agent. Role-based "crews."'},
+    {name:'LangGraph', tag:'Production-grade', desc:'Stateful directed graph, checkpointing, time-travel debugging — most used in production.'},
+    {name:'Devin', tag:'Cognition', desc:'Autonomous software engineer agent, full dev environment access.'},
+    {name:'OpenAI Agents SDK', tag:'Lightweight', desc:'Explicit handoffs between agents, minimal abstraction.'},
+    {name:'AutoGPT', tag:'Slowed development', desc:'Early autonomous agent pioneer — development has slowed since.'},
+  ];
+  el.innerHTML='';
+  fw.forEach(function(f){
+    var row = document.createElement('div');
+    row.className='tip-row';
+    row.innerHTML = '<span class="tip-icon">⚙</span><span class="tip-text"><strong>'+f.name+'</strong> <span style="color:var(--muted2)">— '+f.tag+'</span><br>'+f.desc+'</span>';
+    el.appendChild(row);
+  });
+}
+
+function initAgent(){
+  setAgentMode('single');
+  renderFrameworkCompare();
+}
+
+/* ============ GLOBAL INIT — runs all 8 modules on page load ============ */
+function initChat(){
+  renderUcurve();
+  renderSpeedBars();
+  renderModelCostBars();
+  renderGroundingFixes();
+  renderContextActions();
+  renderDosDonts();
+  renderDecisionRow();
+  chatState.blocks = [{tokens:1500,color:'#5dcaa540',textColor:'#9fe1cb',label:'SYS'}];
+  renderTank();
+  renderSessGrowth();
+  updateRace();
+  document.getElementById('chatPrompt').addEventListener('input', function(){
+    chatUpdate();
+    renderModelCostBars();
+    renderDosDonts();
+  });
+  chatUpdate();
+}
+initChat();
+initImage();
+initVideo();
+initVoice();
+initCode();
+initEmbed();
+initReasoning();
+initAgent();
+</script>
+</body>
+</html>
